@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja" data-palette="blue">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SESSION</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- アクティベーション画面 -->
+  <main id="activation" class="activation" hidden>
+    <h1 class="activation__title">SESSION</h1>
+    <form id="activation-form" class="activation__form" autocomplete="off">
+      <input id="activation-input" class="activation__input" type="text" spellcheck="false"
+             aria-label="アクティベーションキー" placeholder="SESSION-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX">
+      <button class="activation__button" type="submit">開始</button>
+    </form>
+    <p id="activation-error" class="activation__error" role="alert" hidden>キーが正しくありません</p>
+  </main>
+
+  <!-- 本体 -->
+  <div id="app" class="app" hidden></div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

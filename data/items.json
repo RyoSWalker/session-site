@@ -1,0 +1,5 @@
+{
+  "plate": { "name": "板材", "buyPrice": 100 },
+  "part": { "name": "加工部品" },
+  "unit": { "name": "アクチュエータ", "sellPrice": 800 }
+}

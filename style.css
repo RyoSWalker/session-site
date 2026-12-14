@@ -1,0 +1,173 @@
+/* ===== パレット（docs/concept.md「ビジュアル方針」） ===== */
+:root {
+  /* 共通 */
+  --base: #FAF8F5;      /* ウォームホワイト */
+  --text: #2B2E35;      /* チャコール */
+  --silver: #B8BEC6;
+  --steel: #6B7280;
+
+  /* 状態色：パレットと関係なく固定 */
+  --lamp-green: #34C77B;
+  --lamp-yellow: #F5C242;
+  --lamp-red: #E5484D;
+  --lamp-off: #9AA1AB;
+}
+
+/* B ブルー（標準） */
+:root, [data-palette="blue"] {
+  --core: #3A86C8; --sub1: #7FC8D9; --sub2: #1F3A5F; --pop: #FF8C69; --tint: #E3F0FA;
+}
+[data-palette="red"] {
+  --core: #E8505B; --sub1: #F7A072; --sub2: #3D5A80; --pop: #F9C74F; --tint: #FDE8E6;
+}
+[data-palette="green"] {
+  --core: #2BA88A; --sub1: #A8D8B9; --sub2: #2F4858; --pop: #F2B134; --tint: #E2F4EE;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--base);
+  color: var(--text);
+  font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+}
+
+/* ===== アクティベーション画面 ===== */
+.activation {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px;
+}
+.activation__title {
+  margin: 0;
+  font-size: 40px;
+  letter-spacing: 0.2em;
+  font-weight: 700;
+}
+.activation__form { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.activation__input {
+  width: 26em;
+  max-width: 80vw;
+  padding: 10px 12px;
+  font: 15px/1.4 ui-monospace, "Consolas", "Menlo", monospace;
+  border: 1px solid var(--silver);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+}
+.activation__input:focus { outline: 2px solid var(--text); outline-offset: 1px; }
+.activation__button {
+  padding: 10px 20px;
+  font-size: 15px;
+  border: 1px solid var(--text);
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--base);
+  cursor: pointer;
+}
+.activation__error { margin: 0; color: var(--text); font-size: 14px; }
+
+/* ===== 本体 ===== */
+.app { display: flex; flex-direction: column; min-height: 100%; }
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  background: var(--core);
+  color: #fff;
+}
+.header__title { margin: 0; font-size: 18px; letter-spacing: 0.15em; }
+.header__stage { font-size: 14px; opacity: 0.9; }
+.header__spacer { flex: 1; }
+
+.controls { display: flex; gap: 6px; align-items: center; }
+.btn {
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+.btn[aria-pressed="true"] { background: #fff; color: var(--sub2); }
+.select {
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: var(--sub2);
+  color: #fff;
+  font-size: 13px;
+}
+
+.dashboard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 20px;
+  background: var(--tint);
+}
+.meter {
+  min-width: 130px;
+  padding: 8px 12px;
+  background: #fff;
+  border: 1px solid var(--silver);
+  border-radius: 8px;
+}
+.meter__label { font-size: 12px; color: var(--steel); }
+.meter__value {
+  font: 600 22px/1.3 ui-monospace, "Consolas", "Menlo", monospace;
+  font-variant-numeric: tabular-nums;
+}
+.meter__unit { font-size: 12px; color: var(--steel); margin-left: 2px; }
+
+.floor-wrap { padding: 20px; overflow-x: auto; }
+.floor { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+/* ===== 設備とシグナルタワー（SVG） ===== */
+.floor__bg { fill: #fff; stroke: var(--silver); stroke-width: 1; }
+.floor__grid { stroke: #EEF0F2; stroke-width: 1; }
+
+.eq__body { fill: var(--tint); stroke: var(--sub2); stroke-width: 3; }
+.eq__name { fill: var(--sub2); font-size: 14px; font-weight: 700; }
+.eq__buf { fill: var(--steel); font-size: 12px; font-family: ui-monospace, "Consolas", "Menlo", monospace; }
+.eq__progress-bg { fill: #fff; stroke: var(--silver); }
+.eq__progress { fill: var(--core); }
+
+.conveyor__belt { fill: var(--silver); }
+.conveyor__edge { stroke: var(--steel); stroke-width: 2; }
+.item { stroke: var(--sub2); stroke-width: 2; }
+.item--plate { fill: var(--silver); }
+.item--part { fill: var(--sub1); }
+.item--unit { fill: var(--pop); }
+
+.tower__pole { fill: var(--steel); }
+.tower__lamp { fill: var(--lamp-off); stroke: var(--steel); stroke-width: 1.5; }
+.tower__lamp.is-on.lamp--red { fill: var(--lamp-red); }
+.tower__lamp.is-on.lamp--yellow { fill: var(--lamp-yellow); }
+.tower__lamp.is-on.lamp--green { fill: var(--lamp-green); }
+.tower__lamp.is-blink { animation: blink 1.2s steps(1, end) infinite; }
+@keyframes blink { 50% { fill: var(--lamp-off); } }
+
+.state-badge__bg { fill: #fff; stroke: var(--steel); stroke-width: 1.5; }
+.state-badge__text { fill: var(--text); font-size: 12px; font-weight: 600; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 0 20px 20px;
+  font-size: 13px;
+  color: var(--steel);
+  justify-content: center;
+}
+.legend__item { display: flex; align-items: center; gap: 6px; }
+.legend__lamp { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--steel); }

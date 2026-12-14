@@ -1,8 +1,8 @@
 // 本体：データを読み込み、ステージ選択とゲーム画面を切り替える
 import { createGame } from "./game.js";
-import { el, learningBlock, yen } from "./format.js";
+import { el, learningBlock } from "./format.js";
 import { clearLearning, learningSummary, learningTsv, loadLearning } from "./learning.js";
-import { campaignScore, loadProgress } from "./hints.js";
+import { loadProgress } from "./hints.js";
 
 const PALETTE_KEY = "session.palette";
 
@@ -108,7 +108,6 @@ export async function startApp(root) {
       el("p", { class: "muted" },
         "改善の目的はいつも同じ：お客さんの注文に、ムダなく応えられるラインにすること。ステージが進むごとに、ばらつき・故障といった現実の要素が 1 つずつ加わります。"),
       el("div", { class: "select-tools" },
-        campaignBanner(),
         el("button", { class: "btn-secondary", type: "button", onclick: showRecord }, "学習の記録を見る")),
       productTree(progress),
       el("div", { class: "stage-list" }, cards));
@@ -195,18 +194,6 @@ export async function startApp(root) {
           },
         }, "記録を消す"),
         status));
-  }
-
-  function campaignBanner() {
-    const c = campaignScore(nav.missionStageIds);
-    if (c.score === null) {
-      return el("p", { class: "campaign campaign--todo" },
-        `すべてのステージをクリアすると、お題で残した予算（各お題の最高）の合計が「総合スコア」になります（あと ${c.left} ステージ）。`);
-    }
-    return el("div", { class: "campaign" },
-      el("span", { class: "campaign__label" }, "総合スコア（お題で残した予算の合計）"),
-      el("span", { class: "campaign__value" }, `${yen(c.score)} pt`),
-      el("span", { class: "muted" }, "少ない予算で解けたら、もっと伸ばせる。"));
   }
 
   showSelect();

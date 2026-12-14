@@ -4,7 +4,7 @@ import { recentThroughputPerHour } from "../core/kpi.js";
 import { LineView } from "./lineView.js";
 import { STATE_VIEW } from "./signalTower.js";
 import { el, equipmentLabel, formatTime, IS_TOUCH, learningBlock, quizOptions, TAP, yen } from "./format.js";
-import { campaignScore, hintFor, markCleared, stageScore } from "./hints.js";
+import { hintFor, markCleared } from "./hints.js";
 import { loadLearning, recordLearning } from "./learning.js";
 import { renderReview } from "./review.js";
 
@@ -566,9 +566,7 @@ export function createGame(root, defs, nav) {
     paused = true;
     if (buildMode) setBuild(false);
     syncControls();
-    const before = campaignScore(nav.missionStageIds);
-    markCleared(stage.id, sim.finishedAtSec, stageScore(sim));
-    const after = campaignScore(nav.missionStageIds);
+    markCleared(stage.id, sim.finishedAtSec);
     const prevRecord = loadLearning()[stage.id];
     if (prevRecord?.clearSec == null) recordLearning(stage.id, { clearSec: sim.finishedAtSec, playSec: Math.round(ui.realSec), fails: ui.fails });
     const next = nav.nextStageOf(stage.id);
@@ -578,7 +576,6 @@ export function createGame(root, defs, nav) {
       unlocks: nav.childrenOf(stage.id),
       playSec: ui.realSec,
       learning: { record: loadLearning()[stage.id] ?? {}, save: (patch) => recordLearning(stage.id, patch) },
-      campaign: { ...after, firstComplete: before.score === null && after.score !== null },
       onRetry: () => {
         newSim();
         showIntro();

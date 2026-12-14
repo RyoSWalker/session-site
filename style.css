@@ -367,26 +367,18 @@ body {
 .rotate-hint__close { border: 0; background: transparent; color: var(--steel); font-size: 16px; padding: 4px 8px; cursor: pointer; }
 .side__cancel { width: 100%; padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
 
-/* ===== 注文の通知・総合スコア ===== */
+/* ===== 注文の通知 ===== */
 .toast {
   position: fixed; left: 50%; top: 96px; transform: translate(-50%, -12px); opacity: 0; pointer-events: none;
   padding: 12px 22px; border-radius: 12px; background: var(--sub2); color: #fff; font-size: 16px; font-weight: 700;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); transition: opacity 0.25s, transform 0.25s; z-index: 5;
 }
 .toast.is-shown { opacity: 1; transform: translate(-50%, 0); }
-.campaign {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 14px 0 0;
-  padding: 12px 16px; border-radius: 10px; background: var(--tint); border: 1px solid var(--core);
-}
-.campaign--todo { background: transparent; border-style: dashed; color: var(--steel); font-size: 13px; }
-.campaign__label { font-size: 13px; font-weight: 700; color: var(--sub2); }
-.campaign__value { font: 700 26px/1 ui-monospace, "Consolas", "Menlo", monospace; color: var(--sub2); }
 
 /* ===== 学習：ステージ一覧・お題・設問・記録 ===== */
 .lead { font-size: 15px; line-height: 1.7; margin: 4px 0 6px; }
 .select-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 14px 0 6px; }
-.select-tools .campaign { flex: 1 1 420px; margin: 0; }
-.stage-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.select-tools .stage-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .stage-row { background: #fff; border: 1px solid var(--line, #d9dde3); border-radius: 12px; padding: 14px 18px; }
 .stage-row.is-cleared { border-color: var(--core); }
 .stage-row--demo { background: transparent; border-style: dashed; }
@@ -451,3 +443,17 @@ body {
 .unlock { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: var(--tint); border: 1px solid var(--core); }
 .unlock p { margin: 2px 0; }
 .unlock__next { font-size: 13px; color: var(--sub2); }
+
+/* ===== クリア画面：テーマの実感（改善前 → 改善後） ===== */
+.effect { margin: 12px 0; padding: 12px 16px; border-radius: 12px; background: #fff; border: 2px solid var(--core); }
+.effect h3 { margin: 0 0 8px; font-size: 15px; color: var(--sub2); }
+.effect__row { display: grid; grid-template-columns: 8.5em 1fr 6.5em; align-items: center; gap: 10px; margin: 6px 0; font-size: 13px; }
+.effect__track { position: relative; height: 16px; background: var(--tint); border-radius: 8px; }
+.effect__bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; }
+.effect__bar--before { background: var(--lamp-off); }
+.effect__bar--after { background: var(--core); }
+.effect__target { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--sub2); }
+.effect__value { font: 700 14px/1 ui-monospace, "Consolas", "Menlo", monospace; text-align: right; }
+.effect__note { margin: 8px 0 0; font-size: 13px; }
+.chart__mark { stroke: var(--core); stroke-width: 1.5; stroke-dasharray: 4 3; }
+@media (max-width: 600px) { .effect__row { grid-template-columns: 6.5em 1fr 5.5em; gap: 6px; } }

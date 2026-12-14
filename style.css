@@ -334,3 +334,44 @@ body {
 .campaign--todo { background: transparent; border-style: dashed; color: var(--steel); font-size: 13px; }
 .campaign__label { font-size: 13px; font-weight: 700; color: var(--sub2); }
 .campaign__value { font: 700 26px/1 ui-monospace, "Consolas", "Menlo", monospace; color: var(--sub2); }
+
+/* ===== 学習：ステージ一覧・お題・設問・記録 ===== */
+.lead { font-size: 15px; line-height: 1.7; margin: 4px 0 6px; }
+.select-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 14px 0 6px; }
+.select-tools .campaign { flex: 1 1 420px; margin: 0; }
+.stage-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.stage-row { background: #fff; border: 1px solid var(--line, #d9dde3); border-radius: 12px; padding: 14px 18px; }
+.stage-row.is-cleared { border-color: var(--core); }
+.stage-row--demo { background: transparent; border-style: dashed; }
+.stage-row__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.stage-row__name { margin: 0; font-size: 17px; }
+.stage-row__theme { font-size: 12px; font-weight: 700; color: var(--sub2); background: var(--tint); border-radius: 999px; padding: 2px 10px; }
+.stage-row__problem { margin: 10px 0 6px; padding: 8px 12px; border-left: 4px solid var(--sub2); background: var(--tint); border-radius: 4px; }
+.learn { display: grid; grid-template-columns: 7.5em 1fr; gap: 4px 12px; margin: 8px 0 0; font-size: 13px; line-height: 1.6; }
+.learn dt { font-weight: 700; color: var(--steel); }
+.learn dd { margin: 0; }
+.review__panel--intro { max-width: 640px; }
+.quiz { margin: 14px 0 6px; padding: 12px 14px; border: 1px solid var(--core); border-radius: 10px; background: #fff; }
+.quiz h3 { margin: 0 0 4px; font-size: 14px; }
+.quiz__q { font-weight: 700; margin: 6px 0 8px; }
+.quiz__options { display: flex; flex-direction: column; gap: 6px; }
+.quiz__option { text-align: left; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line, #cfd5dc); background: #fff; cursor: pointer; font: inherit; }
+.quiz__option:hover:not(:disabled) { border-color: var(--sub2); }
+.quiz__option[aria-pressed="true"] { border-color: var(--sub2); background: var(--tint); font-weight: 700; }
+.quiz__option.is-correct { border-color: #3a9a5b; background: #e8f5ec; }
+.quiz__option.is-wrong { border-color: #c9453b; background: #fbeae8; }
+.quiz__option:disabled { cursor: default; color: inherit; }
+.quiz__explain { margin: 10px 0 0; line-height: 1.7; }
+.fun { display: flex; align-items: center; gap: 4px; margin-top: 12px; flex-wrap: wrap; }
+.fun > span:first-child { margin-right: 6px; font-weight: 700; }
+.fun__star { border: none; background: none; font-size: 22px; color: #c9ccd1; cursor: pointer; padding: 0 2px; }
+.fun__star.is-on { color: #e0a800; }
+.mission__bar.is-failed .mission__bar-fill { background: #e07a3a; }
+.record__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+.record__tile { background: #fff; border: 1px solid var(--line, #d9dde3); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
+.record__tile strong { font: 700 24px/1.2 ui-monospace, "Consolas", "Menlo", monospace; color: var(--sub2); }
+.record__table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+.record__table th, .record__table td { padding: 8px 10px; border-bottom: 1px solid var(--line, #e3e6ea); text-align: left; }
+.record__table td.ok { color: #2f8a50; font-weight: 700; }
+.side__problem p { margin: 4px 0; line-height: 1.6; }
+.side__problem > p:first-of-type { font-weight: 700; color: var(--sub2); }

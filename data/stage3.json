@@ -1,59 +1,69 @@
 {
   "id": "stage3",
-  "name": "止まる設備",
-  "level": 2,
-  "description": "設備が故障で止まるようになった。止まった設備は、そばに行って直す必要がある。",
-  "goalText": "注文を順にこなそう：40 個 → 120 個",
-  "seed": 33,
+  "name": "ばらつきを吸収せよ",
+  "level": 1,
+  "seed": 31,
   "dtSec": 0.1,
-  "startMoney": 20000,
+  "economy": "budget",
+  "tutorial": false,
+  "kpis": [
+    "throughput",
+    "utilization",
+    "wip"
+  ],
   "floor": {
     "w": 24,
     "h": 9,
-    "maxW": 32,
-    "expandStep": 4,
-    "expandPrice": 2000
+    "maxW": 24,
+    "expandStep": 0,
+    "expandPrice": 0
+  },
+  "description": "加工も組立も、平均すれば 1 個 10 秒。理屈では 1 時間 360 個出るはずなのに、なぜか届かない。",
+  "problem": "予算 1,500 円。設備は買い足せない。生産量を 1 時間 310 個以上にせよ。",
+  "learning": {
+    "theme": "ばらつきとバッファ",
+    "point": "工程の時間がばらつくと、前後の工程が互いを待ち合い、平均の能力より生産量が落ちる。工程の間に少し在庫（バッファ）を置くと、待ちを吸収できる。",
+    "why": "設備を買い足さなくても、置き方の工夫だけで、失っていた能力を取り戻せるから。"
+  },
+  "quiz": {
+    "q": "平均の能力が同じ 2 つの工程をつないだライン。それぞれの作業時間がばらつくと、ライン全体の生産量は？",
+    "options": [
+      "平均どおり出る",
+      "平均より下がる",
+      "平均より上がる"
+    ],
+    "answer": 1,
+    "explain": "前の工程が手間取ると後ろが「材料待ち」に、後ろが手間取ると前が「詰まり」になります。平均は同じでも待ちが生まれ、生産量は下がります。間にバッファを置くと、この待ちを吸収できます。"
+  },
+  "startMoney": 1500,
+  "mission": {
+    "kind": "throughput",
+    "targetPerHour": 310,
+    "warmupSec": 120,
+    "measureSec": 1800
   },
   "essences": {
     "variability": true,
-    "breakdowns": true
+    "breakdowns": false
   },
-  "kpis": [
-    "throughput",
-    "money",
-    "wip",
-    "utilization"
-  ],
-  "mission": {
-    "orders": [
-      40,
-      120
-    ]
+  "typeOverrides": {
+    "generalMachine": {
+      "speed": 1,
+      "realism": {
+        "cycleCv": 1.5,
+        "cycleDist": "lognormal"
+      }
+    },
+    "autoAssembler": {
+      "realism": {
+        "cycleCv": 1.5,
+        "cycleDist": "lognormal"
+      }
+    }
   },
-  "player": {
-    "x": 10,
-    "y": 7
-  },
-  "tutorial": false,
   "buildable": [
     {
-      "typeId": "manualBench",
-      "processId": "machining"
-    },
-    {
-      "typeId": "manualBench",
-      "processId": "assembly"
-    },
-    {
-      "typeId": "semiAutoMachine",
-      "processId": "machining"
-    },
-    {
       "typeId": "generalMachine",
-      "processId": "machining"
-    },
-    {
-      "typeId": "autoMachine",
       "processId": "machining"
     },
     {
@@ -82,7 +92,7 @@
     },
     {
       "id": "eq-02",
-      "typeId": "autoMachine",
+      "typeId": "generalMachine",
       "processId": "machining",
       "pos": {
         "x": 4,
@@ -95,7 +105,7 @@
       "typeId": "autoAssembler",
       "processId": "assembly",
       "pos": {
-        "x": 10,
+        "x": 7,
         "y": 3
       },
       "rotation": 0
@@ -143,5 +153,6 @@
         "port": 0
       }
     }
-  ]
+  ],
+  "hint": "加工機と組立機は、ときどき互いを待っている（詰まり・材料待ち）。設備を買わずに、この待ちを減らすには？"
 }

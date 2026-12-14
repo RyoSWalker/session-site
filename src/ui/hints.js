@@ -33,13 +33,26 @@ export function hintFor(sim, ui) {
     return "資材置き場をクリックして、板材を取りに行こう。";
   }
 
+  // お題（生産量）：結果を見てから、見る場所を示す
+  const m = sim.measurement();
+  if (m) {
+    if (m.phase === "failed") {
+      return ui.buildOpened && ui.fails > 1
+        ? `この配置では ${Math.round(m.ratePerHour)} 個/時。${sim.stage.hint ?? ""}`
+        : `目標に届かなかった（${Math.round(m.ratePerHour)} 個/時）。${sim.stage.hint ?? "どこで待ちや詰まりが起きているか見てみよう。"}`;
+    }
+    if (m.phase === "warmup") return "ラインが落ち着くのを待っている。速度を上げると早く結果が出る（1〜4 キー）。";
+    if (m.phase === "measuring") return "生産量を測っている。ランプの色を見比べながら待とう。";
+    return null;
+  }
+
   const order = sim.orderProgress();
   if (sim.stage.tutorial && order && order.index >= 1 && !ui.buildOpened) {
     return "注文が増えてきた。手で運ぶのは大変？「建設」から設備を買うと、ラインが自分の手を離れて動き出す。";
   }
 
   // 長く納品が止まっているとき
-  if (sim.stage.mission && t - ui.lastDeliveryAt > 180 && t > 180) {
+  if (sim.orderProgress() && t - ui.lastDeliveryAt > 180 && t > 180) {
     return "しばらく納品が止まっている。部品や製品がどこで溜まっているか見てみよう。";
   }
   return null;
@@ -58,17 +71,23 @@ export function loadProgress() {
 }
 
 /**
- * クリアしたことと、そのときの利益を記録する。
- * 利益はステージごとの最高を残す（全ステージをクリアしたときの総合スコアに使う）
+ * クリアしたことと、そのときの成績を記録する。成績はステージごとの最高を残す
+ * （全ステージをクリアしたときの総合スコアに使う）
+ * - 注文のステージ：利益
+ * - お題（予算）のステージ：残した予算。少ない手で解くほど高い（詰将棋の「短手数」）
  */
-export function markCleared(stageId, timeSec, profit) {
+export function stageScore(sim) {
+  return sim.economy === "budget" ? sim.money : sim.money - sim.stage.startMoney;
+}
+
+export function markCleared(stageId, timeSec, score) {
   const all = loadProgress();
   const prev = all[stageId];
   all[stageId] = {
     cleared: true,
     clears: (prev?.clears ?? 0) + 1,
     lastTimeSec: timeSec,
-    bestProfit: Math.max(profit, prev?.bestProfit ?? -Infinity),
+    bestScore: Math.max(score, prev?.bestScore ?? prev?.bestProfit ?? -Infinity),
   };
   try {
     localStorage.setItem(PROGRESS_KEY, JSON.stringify(all));
@@ -76,12 +95,12 @@ export function markCleared(stageId, timeSec, profit) {
 }
 
 /**
- * 総合スコア：すべてのミッションをクリアしたら、各ステージの最高利益の合計。
+ * 総合スコア：すべてのミッションをクリアしたら、各ステージの最高成績（利益・残した予算）の合計。
  * まだなら null と、残りのステージ数
  */
 export function campaignScore(missionStageIds) {
   const all = loadProgress();
   const left = missionStageIds.filter((id) => !all[id]?.cleared);
   if (left.length) return { score: null, left: left.length };
-  return { score: missionStageIds.reduce((a, id) => a + (all[id].bestProfit ?? 0), 0), left: 0 };
+  return { score: missionStageIds.reduce((a, id) => a + (all[id].bestScore ?? all[id].bestProfit ?? 0), 0), left: 0 };
 }

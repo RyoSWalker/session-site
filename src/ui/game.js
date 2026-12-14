@@ -3,8 +3,9 @@ import { Simulation } from "../core/sim.js";
 import { recentThroughputPerHour } from "../core/kpi.js";
 import { LineView } from "./lineView.js";
 import { STATE_VIEW } from "./signalTower.js";
-import { el, equipmentLabel, formatTime, yen } from "./format.js";
-import { campaignScore, hintFor, markCleared } from "./hints.js";
+import { el, equipmentLabel, formatTime, learningBlock, quizOptions, yen } from "./format.js";
+import { campaignScore, hintFor, markCleared, stageScore } from "./hints.js";
+import { loadLearning, recordLearning } from "./learning.js";
 import { renderReview } from "./review.js";
 
 const SPEEDS = [1, 4, 16, 32];
@@ -65,7 +66,7 @@ export function createGame(root, defs, nav) {
     "section",
     { class: "dashboard", "aria-label": "指標" },
     meter("time", "経過時間"),
-    meter("money", "資金", "円"),
+    meter("money", stage.economy === "budget" ? "残りの予算" : "資金", "円"),
     kpis.includes("throughput") ? meter("throughput", "スループット（直近2分）", "個/時") : null,
     kpis.includes("wip") ? meter("wip", "仕掛品", "個") : null,
     !stage.mission ? meter("delivered", "納品数", "個") : null,
@@ -129,7 +130,7 @@ export function createGame(root, defs, nav) {
     sim = new Simulation(structuredClone(defs));
     floorWrap.replaceChildren();
     view = new LineView(floorWrap, sim);
-    ui = { lastDeliveryAt: 0, lastDelivered: 0, buildOpened: false };
+    ui = { lastDeliveryAt: 0, lastDelivered: 0, buildOpened: false, fails: 0, measurePhase: null };
     selectedId = null;
     tool = null;
     finishedShown = false;
@@ -157,7 +158,7 @@ export function createGame(root, defs, nav) {
   }
 
   function placeRect(typeId, c) {
-    const t = defs.equipmentTypes[typeId];
+    const t = sim.defs.equipmentTypes[typeId];
     const x = Math.round(c.x - t.footprint.w / 2);
     const y = Math.round(c.y - t.footprint.h / 2);
     return { x, y, w: t.footprint.w, h: t.footprint.h };
@@ -173,7 +174,7 @@ export function createGame(root, defs, nav) {
     view.root.style.cursor = "crosshair";
     if (tool.kind === "place") {
       const r = placeRect(tool.typeId, c);
-      const ok = sim.canPlace(tool.typeId, r.x, r.y).ok && sim.money >= defs.equipmentTypes[tool.typeId].price;
+      const ok = sim.canPlace(tool.typeId, r.x, r.y).ok && sim.money >= sim.defs.equipmentTypes[tool.typeId].price;
       view.overlay = { rect: { ...r, valid: ok } };
     } else if (tool.kind === "relocate") {
       if (!tool.eqId) {
@@ -232,7 +233,7 @@ export function createGame(root, defs, nav) {
     if (tool.kind === "place") {
       const r = placeRect(tool.typeId, c);
       const res = sim.command({ type: "build", typeId: tool.typeId, processId: tool.processId, x: r.x, y: r.y });
-      report(res, `設置しました（${yen(defs.equipmentTypes[tool.typeId].price)} 円）。続けて置けます。右クリックで終了。`);
+      report(res, `設置しました（${yen(sim.defs.equipmentTypes[tool.typeId].price)} 円）。続けて置けます。右クリックで終了。`);
     } else if (tool.kind === "relocate") {
       if (!tool.eqId) {
         if (!eq) return;
@@ -306,7 +307,7 @@ export function createGame(root, defs, nav) {
   function renderBuildPanel() {
     const list = el("div", { class: "palette" });
     for (const b of stage.buildable) {
-      const t = defs.equipmentTypes[b.typeId];
+      const t = sim.defs.equipmentTypes[b.typeId];
       if (t.category === "conveyor") continue;
       const cycle = b.processId && defs.processes[b.processId].baseTimeSec ? defs.processes[b.processId].baseTimeSec / t.speed : null;
       const active = tool?.kind === "place" && tool.typeId === b.typeId && tool.processId === b.processId;
@@ -324,12 +325,12 @@ export function createGame(root, defs, nav) {
       );
       list.append(btn);
     }
-    const cvType = defs.equipmentTypes.conveyor;
+    const cvType = sim.defs.equipmentTypes.conveyor;
     const toolBtn = (kind, label, sub) =>
       el("button", { class: `tool ${tool?.kind === kind ? "is-active" : ""}`, type: "button", onclick: () => setTool({ kind }) },
         el("span", {}, label), sub ? el("small", {}, sub) : null);
     const f = sim.floor;
-    const canExpand = f.expandStep && f.w + f.expandStep <= f.maxW;
+    const canExpand = Boolean(f.expandStep) && f.w + f.expandStep <= f.maxW;
     side.append(
       el("h2", { class: "side__title" }, "建設"),
       el("p", { class: "side__note" }, "建設中は時間が止まります。"),
@@ -351,7 +352,11 @@ export function createGame(root, defs, nav) {
   function renderPlayPanel() {
     sideDynamic.player = el("div", { class: "side__player" });
     sideDynamic.selected = el("div", { class: "side__selected" });
-    side.append(
+    side.append(...[
+      stage.problem && stage.mission?.kind === "throughput"
+        ? el("section", { class: "side__problem" }, el("h2", { class: "side__title" }, "お題"), el("p", {}, stage.problem),
+          el("p", { class: "muted" }, `学ぶこと：${stage.learning?.theme ?? ""}`))
+        : null,
       sim.player ? el("section", {}, el("h2", { class: "side__title" }, "作業者（あなた）"), sideDynamic.player) : null,
       el("section", {}, el("h2", { class: "side__title" }, "選んだ設備"), sideDynamic.selected),
       el("section", { class: "side__help" },
@@ -364,7 +369,7 @@ export function createGame(root, defs, nav) {
           stage.buildable?.length ? el("li", {}, "B：建設") : null,
         )),
       sideDynamic.msg,
-    );
+    ].filter(Boolean));
   }
 
   function updateSide() {
@@ -418,6 +423,8 @@ export function createGame(root, defs, nav) {
       }
       ui.orderIndex = order.index;
     }
+    const m = sim.measurement();
+    if (m) renderMeasurement(m);
     if (sim.counters.delivered !== ui.lastDelivered) {
       ui.lastDelivered = sim.counters.delivered;
       ui.lastDeliveryAt = t;
@@ -429,6 +436,36 @@ export function createGame(root, defs, nav) {
       lastHint = hint;
     }
     updateSide();
+  }
+
+  /** お題：目標と測定の様子をヘッダーに出す */
+  function renderMeasurement(m) {
+    const target = `目標 ${m.targetPerHour} 個/時`;
+    let text;
+    let ratio;
+    if (m.phase === "warmup") {
+      text = `${target} ・ 準備中（あと ${formatTime(m.left)}）`;
+      ratio = 0;
+    } else if (m.phase === "measuring") {
+      text = `${target} ・ 測定中 ${formatTime(m.elapsed)} / ${formatTime(m.measureSec)} ・ いま ${Math.round(m.ratePerHour)} 個/時`;
+      ratio = m.elapsed / m.measureSec;
+    } else if (m.phase === "failed") {
+      text = `${target} ・ 結果 ${Math.round(m.ratePerHour)} 個/時：未達`;
+      ratio = 1;
+    } else {
+      text = `${target} ・ 達成 ${Math.round(m.ratePerHour)} 個/時`;
+      ratio = 1;
+    }
+    missionText.textContent = text;
+    missionBar.style.width = `${ratio * 100}%`;
+    missionBar.parentElement.classList.toggle("is-failed", m.phase === "failed");
+    if (m.phase !== ui.measurePhase) {
+      if (m.phase === "failed") {
+        ui.fails++;
+        showToast(`この配置では ${Math.round(m.ratePerHour)} 個/時。目標の ${m.targetPerHour} 個/時に届かない。ラインに手を入れよう`);
+      }
+      ui.measurePhase = m.phase;
+    }
   }
 
   let toastTimer = null;
@@ -447,17 +484,36 @@ export function createGame(root, defs, nav) {
       modalHost.replaceChildren();
       setPaused(false);
     };
+    const startBtn = el("button", { class: "btn-primary", type: "button", onclick: close }, "はじめる");
+    // 事前の設問：はじめて遊ぶときだけ。正解は見せない（事後と比べる）
+    const needPre = stage.quiz && !loadLearning()[stage.id]?.pre;
+    let quizBox = null;
+    if (needPre) {
+      startBtn.disabled = true;
+      quizBox = el("section", { class: "quiz" },
+        el("h3", {}, "はじめる前に：あなたの考えは？"),
+        el("p", { class: "muted" }, "正解は気にしなくて大丈夫。クリアしたあとに、もう一度同じ問いに答えます。"),
+        quizOptions(stage.quiz, (i) => {
+          recordLearning(stage.id, { pre: { choice: i, correct: i === stage.quiz.answer } });
+          startBtn.disabled = false;
+          startBtn.focus();
+        }, false));
+    }
     modalHost.replaceChildren(
       el("div", { class: "review" },
-        el("div", { class: "review__panel review__panel--small", role: "dialog", "aria-modal": "true", "aria-labelledby": "intro-title" },
+        el("div", { class: "review__panel review__panel--intro", role: "dialog", "aria-modal": "true", "aria-labelledby": "intro-title" },
           el("p", { class: "review__lead" }, `Lv${stage.level}`),
           el("h2", { id: "intro-title", class: "review__title" }, stage.name),
           el("p", {}, stage.description),
-          stage.goalText ? el("p", { class: "intro__goal" }, `目標：${stage.goalText}`) : null,
-          stage.mission ? el("p", { class: "muted" }, "時間制限はありません。自分のペースで、ラインを組んで動かしてみよう。") : null,
-          el("div", { class: "review__actions" }, el("button", { class: "btn-primary", type: "button", onclick: close }, "はじめる")),
+          stage.problem ? el("p", { class: "intro__goal" }, `お題：${stage.problem}`) : null,
+          learningBlock(stage),
+          stage.mission?.kind === "throughput"
+            ? el("p", { class: "muted" }, `建設で手を入れると、ラインが落ち着くのを待ってから生産量を ${formatTime(stage.mission.measureSec)} 測ります。配置を変えるたびに測り直し。時間制限はありません。`)
+            : stage.mission ? el("p", { class: "muted" }, "時間制限はありません。自分のペースで、ラインを組んで動かしてみよう。") : null,
+          quizBox,
+          el("div", { class: "review__actions" }, startBtn),
         )));
-    modalHost.querySelector(".btn-primary").focus();
+    if (!needPre) startBtn.focus();
   }
 
   function showReview() {
@@ -466,11 +522,15 @@ export function createGame(root, defs, nav) {
     if (buildMode) setBuild(false);
     syncControls();
     const before = campaignScore(nav.missionStageIds);
-    markCleared(stage.id, sim.finishedAtSec, sim.money - stage.startMoney);
+    markCleared(stage.id, sim.finishedAtSec, stageScore(sim));
     const after = campaignScore(nav.missionStageIds);
+    const prevRecord = loadLearning()[stage.id];
+    if (prevRecord?.clearSec == null) recordLearning(stage.id, { clearSec: sim.finishedAtSec, fails: ui.fails });
     const next = nav.nextStageOf(stage.id);
     modalHost.replaceChildren(renderReview(sim, {
       nextStage: next,
+      fails: ui.fails,
+      learning: { record: loadLearning()[stage.id] ?? {}, save: (patch) => recordLearning(stage.id, patch) },
       campaign: { ...after, firstComplete: before.score === null && after.score !== null },
       onRetry: () => {
         newSim();

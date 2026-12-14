@@ -47,10 +47,18 @@ export class Simulation {
    * @param {object} defs.stage お題（設備の配置と接続、ミッション＝納品の目標数）
    */
   constructor({ items, processes, equipmentTypes, stage }) {
+    // お題ごとの設備の上書き（例：このお題だけ修理に時間がかかる）
+    if (stage.typeOverrides) {
+      equipmentTypes = structuredClone(equipmentTypes);
+      for (const [id, o] of Object.entries(stage.typeOverrides)) {
+        const t = equipmentTypes[id];
+        if (!t) throw new Error(`上書きする設備の種類がありません: ${id}`);
+        Object.assign(t, { ...o, realism: { ...t.realism, ...o.realism } });
+      }
+    }
     this.defs = { items, processes, equipmentTypes };
     this.stage = stage;
     this.dtSec = stage.dtSec ?? 0.1;
-    this.rng = createRng(stage.seed ?? 1);
     this.essences = { variability: false, breakdowns: false, ...stage.essences };
     this.log = new StateLog();
 
@@ -70,6 +78,9 @@ export class Simulation {
     this.commands = []; // 受け付けた操作の記録 [{ tick, type, ... }]
     this.history = []; // 資金などの推移 [{ t, money, delivered, wip }]
     this.finishedAtSec = null;
+    // お題（生産量の測定）：配置を変えた時刻と、その配置での測定結果
+    this.lastChangeSec = 0;
+    this.measure = null; // { startDelivered, result: null | { ratePerHour, passed } }
 
     this.equipment = [];
     this.byId = new Map();
@@ -107,10 +118,41 @@ export class Simulation {
     return this.finishedAtSec !== null;
   }
 
+  /** お金の扱い：normal（資材を買い製品を売る）／budget（お題：予算だけで、資材と売上は数えない） */
+  get economy() {
+    return this.stage.economy ?? "normal";
+  }
+
+  /** 生産量のお題か */
+  get isThroughputMission() {
+    return this.stage.mission?.kind === "throughput";
+  }
+
+  /**
+   * 生産量の測定の様子。配置を変えるたびにやり直す
+   * - warmup：ラインが落ち着くのを待っている（left 秒）
+   * - measuring：測定中（elapsed / measureSec 秒、ここまでの生産量）
+   * - failed：この配置では目標に届かなかった（ratePerHour）
+   * - passed：目標を達成した
+   */
+  measurement() {
+    const m = this.stage.mission;
+    if (!m || m.kind !== "throughput") return null;
+    const base = { targetPerHour: m.targetPerHour, measureSec: m.measureSec, warmupSec: m.warmupSec };
+    const d = this.timeSec - this.lastChangeSec;
+    if (this.measure?.result) {
+      return { ...base, phase: this.measure.result.passed ? "passed" : "failed", ratePerHour: this.measure.result.ratePerHour };
+    }
+    if (d < m.warmupSec) return { ...base, phase: "warmup", left: m.warmupSec - d };
+    const elapsed = d - m.warmupSec;
+    const n = this.counters.delivered - (this.measure?.startDelivered ?? this.counters.delivered);
+    return { ...base, phase: "measuring", elapsed, ratePerHour: elapsed > 0 ? (n * 3600) / elapsed : 0 };
+  }
+
   /** 注文の一覧（個数）。ミッションがなければ空 */
   get orders() {
     const m = this.stage.mission;
-    if (!m) return [];
+    if (!m || m.kind === "throughput") return [];
     return m.orders ?? [m.deliverTarget];
   }
 
@@ -180,6 +222,7 @@ export class Simulation {
     for (const cv of this.conveyors) this.#updateConveyor(cv);
     if (this.player) this.#updatePlayer();
     for (const eq of this.equipment) this.#updateEquipment(eq, t);
+    this.#updateMeasure(t);
     if (this.tick % Math.round(HISTORY_EVERY_SEC / this.dtSec) === 0) this.#sampleHistory();
   }
 
@@ -226,7 +269,15 @@ export class Simulation {
       case "expand": r = this.#expand(); break;
       default: r = fail(`知らない操作です: ${cmd.type}`);
     }
-    if (r.ok) this.commands.push({ tick: this.tick, ...cmd });
+    if (r.ok) {
+      this.commands.push({ tick: this.tick, ...cmd });
+      if (cmd.type !== "move") {
+        // 配置が変わったら、生産量の測定をやり直す
+        this.lastChangeSec = this.timeSec;
+        this.measure = null;
+        if (this.isThroughputMission) this.#reseedEquipment();
+      }
+    }
     return r;
   }
 
@@ -404,6 +455,7 @@ export class Simulation {
       repairLeftSec: 0,
       ttfSec: Infinity, // 次の故障までの稼働時間
     };
+    eq.rng = createRng(this.#eqSeed(eq.id));
     eq.ttfSec = this.#sampleTtf(eq);
     this.equipment.push(eq);
     this.byId.set(eq.id, eq);
@@ -432,9 +484,24 @@ export class Simulation {
 
   // ---------- 内部：リアル要素 ----------
 
-  #gaussian() {
-    const u1 = Math.max(this.rng(), 1e-12);
-    const u2 = this.rng();
+  /** 設備ごとの乱数の種：お題の種と設備の番号から決める */
+  #eqSeed(eqId) {
+    let h = (this.stage.seed ?? 1) >>> 0;
+    for (const ch of eqId) h = Math.imul(h ^ ch.charCodeAt(0), 0x9e3779b1) >>> 0;
+    return h;
+  }
+
+  /** 設備ごとの乱数を最初からやり直す（同じ配置なら同じ結果になる） */
+  #reseedEquipment() {
+    for (const eq of this.equipment) {
+      eq.rng = createRng(this.#eqSeed(eq.id));
+      eq.ttfSec = this.#sampleTtf(eq);
+    }
+  }
+
+  #gaussian(eq) {
+    const u1 = Math.max(eq.rng(), 1e-12);
+    const u2 = eq.rng();
     return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   }
 
@@ -442,13 +509,18 @@ export class Simulation {
     const mean = this.meanCycleSecOf(eq);
     const cv = this.essences.variability ? this.typeOf(eq).realism.cycleCv : 0;
     if (!cv) return mean;
-    return Math.max(mean * 0.2, mean * (1 + cv * this.#gaussian()));
+    if (this.typeOf(eq).realism.cycleDist === "lognormal") {
+      // 右に裾が長い：たいていは速いが、ときどき大きく手間取る（平均は変わらない）
+      const s2 = Math.log(1 + cv * cv);
+      return mean * Math.exp(Math.sqrt(s2) * this.#gaussian(eq) - s2 / 2);
+    }
+    return Math.max(mean * 0.2, mean * (1 + cv * this.#gaussian(eq)));
   }
 
   #sampleTtf(eq) {
     const mtbf = this.typeOf(eq).realism.mtbfSec;
     if (!this.essences.breakdowns || mtbf == null) return Infinity;
-    return -Math.log(1 - this.rng()) * mtbf;
+    return -Math.log(1 - eq.rng()) * mtbf;
   }
 
   // ---------- 内部：更新 ----------
@@ -553,7 +625,7 @@ export class Simulation {
 
     if (type.category === "source") {
       // 出口が空いた分だけ、すぐに買って並べる。お金が足りなければ待ち
-      const unitCost = Object.entries(proc.outputs).reduce((a, [k, n]) => a + (this.defs.items[k].buyPrice ?? 0) * n, 0);
+      const unitCost = this.economy === "budget" ? 0 : Object.entries(proc.outputs).reduce((a, [k, n]) => a + (this.defs.items[k].buyPrice ?? 0) * n, 0);
       while (sum(eq.outBuffer) + sum(proc.outputs) <= type.bufferSize.out && this.money >= unitCost) {
         this.money -= unitCost;
         this.counters.materialCost += unitCost;
@@ -667,14 +739,32 @@ export class Simulation {
   #deliver(items, t) {
     const mission = this.stage.mission;
     for (const [k, n] of Object.entries(items)) {
-      const price = (this.defs.items[k].sellPrice ?? 0) * n;
+      const price = this.economy === "budget" ? 0 : (this.defs.items[k].sellPrice ?? 0) * n;
       this.money += price;
       this.counters.revenue += price;
       this.counters.delivered += n;
     }
-    if (mission && this.finishedAtSec === null && this.counters.delivered >= this.deliverTarget) {
+    if (mission && mission.kind !== "throughput" && this.finishedAtSec === null && this.counters.delivered >= this.deliverTarget) {
       this.finishedAtSec = t;
       this.#sampleHistory();
+    }
+  }
+
+  #updateMeasure(t) {
+    const m = this.stage.mission;
+    if (!m || m.kind !== "throughput" || this.finished || this.measure?.result) return;
+    const d = t - this.lastChangeSec;
+    if (d < m.warmupSec) return;
+    if (!this.measure) this.measure = { startDelivered: this.counters.delivered, result: null };
+    if (d >= m.warmupSec + m.measureSec - 1e-6) {
+      const n = this.counters.delivered - this.measure.startDelivered;
+      const ratePerHour = (n * 3600) / m.measureSec;
+      const passed = ratePerHour >= m.targetPerHour - 1e-6;
+      this.measure.result = { ratePerHour, passed };
+      if (passed) {
+        this.finishedAtSec = t;
+        this.#sampleHistory();
+      }
     }
   }
 

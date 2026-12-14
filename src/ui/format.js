@@ -29,3 +29,39 @@ export function equipmentLabel(defs, typeId, processId) {
   if (type.processes?.length > 1) return `${type.name}（${defs.processes[processId].name}）`;
   return type.name;
 }
+
+/**
+ * 設問の選択肢。選ぶと onPick(i)。reveal なら正解・不正解を色で示す
+ * @param {{ q: string, options: string[], answer: number }} quiz
+ */
+export function quizOptions(quiz, onPick, reveal) {
+  const list = el("div", { class: "quiz__options", role: "group", "aria-label": quiz.q });
+  const buttons = quiz.options.map((text, i) =>
+    el("button", {
+      class: "quiz__option",
+      type: "button",
+      onclick: () => {
+        buttons.forEach((b, j) => {
+          b.setAttribute("aria-pressed", String(i === j));
+          if (reveal) {
+            b.disabled = true;
+            b.classList.toggle("is-correct", j === quiz.answer);
+            b.classList.toggle("is-wrong", i === j && j !== quiz.answer);
+          }
+        });
+        onPick(i);
+      },
+    }, `${"ABC"[i] ?? i + 1}. ${text}`));
+  list.append(...buttons);
+  return el("div", {}, el("p", { class: "quiz__q" }, quiz.q), list);
+}
+
+/** ステージで学ぶこと・大切なこと・なぜ改善するのか */
+export function learningBlock(stage) {
+  const l = stage.learning;
+  if (!l) return null;
+  return el("dl", { class: "learn" },
+    el("dt", {}, "学ぶこと"), el("dd", {}, l.theme),
+    el("dt", {}, "大切なこと"), el("dd", {}, l.point),
+    el("dt", {}, "なぜ改善する？"), el("dd", {}, l.why));
+}

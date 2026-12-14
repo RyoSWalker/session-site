@@ -1,56 +1,52 @@
 {
   "id": "stage2",
-  "name": "ばらつく工程",
-  "level": 1,
-  "description": "工程時間がばらつき始めた。平均では間に合うはずのラインが、思ったほど回らない。",
-  "goalText": "注文を順にこなそう：30 個 → 90 個",
-  "seed": 22,
+  "name": "一番遅い工程はどこだ",
+  "level": 0,
+  "seed": 21,
   "dtSec": 0.1,
-  "startMoney": 15000,
+  "economy": "budget",
+  "tutorial": false,
+  "kpis": [
+    "throughput",
+    "utilization",
+    "wip"
+  ],
   "floor": {
     "w": 24,
     "h": 9,
-    "maxW": 32,
-    "expandStep": 4,
-    "expandPrice": 2000
+    "maxW": 24,
+    "expandStep": 0,
+    "expandPrice": 0
+  },
+  "description": "このラインは 1 時間に 360 個しか出ない。取引先は 600 個ほしいと言っている。",
+  "problem": "予算 6,000 円。このラインの生産量を 1 時間 600 個以上にせよ。",
+  "learning": {
+    "theme": "ボトルネック（制約工程）",
+    "point": "ラインの生産量は、一番遅い工程で決まる。それ以外の工程をいくら速くしても、生産量は増えない。",
+    "why": "限られたお金を、効く場所に使うため。どこに手を打つかを見極めることが、改善の第一歩。"
+  },
+  "quiz": {
+    "q": "加工（1 時間 720 個分の能力）→ 組立（1 時間 360 個分の能力）のライン。生産量を増やすには？",
+    "options": [
+      "加工の能力を増やす",
+      "組立の能力を増やす",
+      "どちらを増やしても同じだけ増える"
+    ],
+    "answer": 1,
+    "explain": "ラインは一番遅い工程（ボトルネック）より速くは流れません。遅い組立の能力を増やして、はじめて生産量が増えます。加工を速くしても、組立の前に在庫がたまるだけです。"
+  },
+  "startMoney": 6000,
+  "mission": {
+    "kind": "throughput",
+    "targetPerHour": 600,
+    "warmupSec": 120,
+    "measureSec": 600
   },
   "essences": {
-    "variability": true,
+    "variability": false,
     "breakdowns": false
   },
-  "kpis": [
-    "throughput",
-    "money",
-    "wip"
-  ],
-  "mission": {
-    "orders": [
-      30,
-      90
-    ]
-  },
-  "player": {
-    "x": 10,
-    "y": 7
-  },
-  "tutorial": false,
   "buildable": [
-    {
-      "typeId": "manualBench",
-      "processId": "machining"
-    },
-    {
-      "typeId": "manualBench",
-      "processId": "assembly"
-    },
-    {
-      "typeId": "semiAutoMachine",
-      "processId": "machining"
-    },
-    {
-      "typeId": "generalMachine",
-      "processId": "machining"
-    },
     {
       "typeId": "autoMachine",
       "processId": "machining"
@@ -81,7 +77,7 @@
     },
     {
       "id": "eq-02",
-      "typeId": "generalMachine",
+      "typeId": "autoMachine",
       "processId": "machining",
       "pos": {
         "x": 4,
@@ -94,7 +90,7 @@
       "typeId": "autoAssembler",
       "processId": "assembly",
       "pos": {
-        "x": 8,
+        "x": 10,
         "y": 3
       },
       "rotation": 0
@@ -142,5 +138,6 @@
         "port": 0
       }
     }
-  ]
+  ],
+  "hint": "ランプを見比べよう。ずっと緑（稼働）の設備と、黄色（詰まり）の設備がある。ラインの速さを決めているのはどっち？"
 }

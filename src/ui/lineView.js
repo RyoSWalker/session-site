@@ -220,7 +220,9 @@ export class LineView {
     const price = (this.sim.defs.items.unit?.sellPrice ?? 0) * n;
     const x = px(dock.eq.pos.x + dock.type.footprint.w / 2);
     const y = px(dock.eq.pos.y);
-    const t = svg("text", { class: "pop", x, y: y - 4, "text-anchor": "middle" }, `+${price.toLocaleString("ja-JP")}円`);
+    // お題（予算だけ）では売上がないので、個数を出す
+    const label = this.sim.economy === "budget" ? `+${n}` : `+${price.toLocaleString("ja-JP")}円`;
+    const t = svg("text", { class: "pop", x, y: y - 4, "text-anchor": "middle" }, label);
     this.layers.fx.append(t);
     dock.g.classList.remove("is-bounce");
     void dock.g.getBBox();

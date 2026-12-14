@@ -1,5 +1,5 @@
 // 振り返り画面：自分のラインのデータで、何が起きていたかを示す
-import { el, equipmentLabel, formatTime, yen } from "./format.js";
+import { el, equipmentLabel, formatTime, learningBlock, quizOptions, yen } from "./format.js";
 import { svg } from "./svg.js";
 import { busiestEquipment, stateDurations } from "../core/kpi.js";
 import { STATE_VIEW } from "./signalTower.js";
@@ -8,14 +8,20 @@ const STATE_ORDER = ["running", "starved", "blocked", "down", "setup", "idle"];
 
 /**
  * @param {import("../core/sim.js").Simulation} sim
- * @param {{ nextStage: object|null, campaign: {score: number|null, left: number, firstComplete: boolean}, onRetry: Function, onNext: Function, onSelect: Function }} opts
+ * @param {{ nextStage: object|null, campaign: {score: number|null, left: number, firstComplete: boolean}, fails: number,
+ *   learning: { record: object, save: (patch: object) => void }, onRetry: Function, onNext: Function, onSelect: Function }} opts
  */
 export function renderReview(sim, opts) {
   const c = sim.counters;
   const t = sim.finishedAtSec ?? sim.timeSec;
   const start = sim.stage.startMoney;
 
-  const rows = [
+  const budget = sim.economy === "budget";
+  const rows = budget ? [
+    ["はじめの予算", start, ""],
+    ["設備費（コンベアを含む）", -c.equipmentCost, "−"],
+    ["撤去・移動の払い戻し", c.refund, "+"],
+  ] : [
     ["開始時の資金", start, ""],
     ["通常の売上", c.revenue, "+"],
     ["資材費", -c.materialCost, "−"],
@@ -30,27 +36,33 @@ export function renderReview(sim, opts) {
     el("tbody", {}, rows.map(([label, v]) =>
       el("tr", {}, el("th", {}, label), el("td", { class: v < 0 ? "neg" : "" }, `${v < 0 ? "−" : ""}${yen(Math.abs(v))} 円`)),
     )),
-    el("tfoot", {}, el("tr", {}, el("th", {}, "最後の資金"), el("td", {}, `${yen(sim.money)} 円`))),
+    el("tfoot", {}, el("tr", {}, el("th", {}, budget ? "残した予算" : "最後の資金"), el("td", {}, `${yen(sim.money)} 円`))),
   );
 
   const content = el(
     "div",
     { class: "review__panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "review-title" },
     el("h2", { id: "review-title", class: "review__title" }, "クリア！"),
-    el("p", { class: "review__lead" }, `${sim.stage.name} ・ ${c.delivered} 個を納品しました`),
+    el("p", { class: "review__lead" }, lead(sim)),
+    afterQuiz(sim.stage, opts.learning),
     campaignSection(opts.campaign),
     el(
       "div",
       { class: "review__score" },
-      el("span", { class: "review__stat" }, el("small", {}, "かかった時間"), formatTime(t)),
-      el("span", { class: "review__stat" }, el("small", {}, "このステージの利益"), `${yen(sim.money - start)} 円`),
+      budget
+        ? el("span", { class: "review__stat" }, el("small", {}, "達成した生産量"), `${Math.round(sim.measurement().ratePerHour)} 個/時`)
+        : el("span", { class: "review__stat" }, el("small", {}, "かかった時間"), formatTime(t)),
+      el("span", { class: "review__stat" }, el("small", {}, budget ? "残した予算" : "このステージの利益"), `${yen(budget ? sim.money : sim.money - start)} 円`),
       el("span", { class: "review__stat" }, el("small", {}, "買った設備"), `${sim.commands.filter((c) => c.type === "build").length} 台`),
+      budget ? el("span", { class: "review__stat" }, el("small", {}, "届かなかった回数"), `${opts.fails ?? 0} 回`) : null,
     ),
     el(
       "div",
       { class: "review__grid" },
-      el("section", {}, el("h3", {}, "お金の内訳"), table),
-      el("section", {}, el("h3", {}, "資金の推移"), moneyChart(sim)),
+      el("section", {}, el("h3", {}, budget ? "予算の使い道" : "お金の内訳"), table),
+      budget
+        ? el("section", {}, el("h3", {}, "このステージで学んだこと"), learningBlock(sim.stage))
+        : el("section", {}, el("h3", {}, "資金の推移"), moneyChart(sim)),
     ),
     el("section", {}, el("h3", {}, "設備ごとの時間の使い方"), stateBars(sim), stateLegend()),
     el("section", { class: "review__insight" }, el("h3", {}, "何が起きていたか"), ...insights(sim)),
@@ -65,13 +77,57 @@ export function renderReview(sim, opts) {
   return el("div", { class: "review" }, content);
 }
 
+function lead(sim) {
+  const m = sim.measurement();
+  if (m) return `${sim.stage.name} ・ 生産量 ${Math.round(m.ratePerHour)} 個/時（目標 ${m.targetPerHour} 個/時）を達成しました`;
+  return `${sim.stage.name} ・ ${sim.counters.delivered} 個を納品しました`;
+}
+
+/** 事後の設問（事前と同じ問い）と、楽しさの 5 段階 */
+function afterQuiz(stage, learning) {
+  if (!stage.quiz || !learning) return null;
+  const q = stage.quiz;
+  const explain = el("p", { class: "quiz__explain", hidden: true });
+  const box = el("section", { class: "quiz quiz--after" },
+    el("h3", {}, "おさらい：もう一度、同じ問いに答えてみよう"),
+    quizOptions(q, (i) => {
+      // 学習の伸びを測るため、最初の答えだけを記録する
+      if (!learning.record.post) learning.save({ post: { choice: i, correct: i === q.answer } });
+      const pre = learning.record.pre;
+      const was = pre ? (pre.correct ? "はじめる前も正解でした。" : "はじめる前とは違う答えになりました。") : "";
+      explain.textContent = `${i === q.answer ? "正解！ " : `正解は ${"ABC"[q.answer]}。`}${was}${q.explain}`;
+      explain.hidden = false;
+    }, true),
+    explain,
+    funRating(learning));
+  return box;
+}
+
+function funRating(learning) {
+  const stars = [1, 2, 3, 4, 5].map((n) =>
+    el("button", {
+      class: "fun__star",
+      type: "button",
+      "aria-label": `${n}`,
+      onclick: () => {
+        learning.save({ fun: n });
+        stars.forEach((b, i) => b.classList.toggle("is-on", i < n));
+        thanks.textContent = "ありがとう！";
+      },
+    }, "★"));
+  const thanks = el("span", { class: "muted" });
+  const now = learning.record.fun;
+  if (now) stars.forEach((b, i) => b.classList.toggle("is-on", i < now));
+  return el("div", { class: "fun" }, el("span", {}, "このステージは楽しかった？"), ...stars, thanks);
+}
+
 function campaignSection(c) {
   if (!c) return null;
   if (c.score === null) {
-    return el("p", { class: "campaign campaign--todo" }, `あと ${c.left} ステージで、利益の合計が総合スコアになります。`);
+    return el("p", { class: "campaign campaign--todo" }, `あと ${c.left} ステージで、各ステージの成績（利益・残した予算）の合計が総合スコアになります。`);
   }
   return el("div", { class: "campaign" },
-    el("span", { class: "campaign__label" }, c.firstComplete ? "全ステージ制覇！ 総合スコア" : "総合スコア（各ステージの最高利益の合計）"),
+    el("span", { class: "campaign__label" }, c.firstComplete ? "全ステージ制覇！ 総合スコア" : "総合スコア（各ステージの最高成績の合計）"),
     el("span", { class: "campaign__value" }, `${yen(c.score)} 円`));
 }
 

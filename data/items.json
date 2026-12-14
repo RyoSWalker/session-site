@@ -1,5 +1,5 @@
 {
   "plate": { "name": "銅線" },
-  "part": { "name": "コイル" },
+  "part": { "name": "コイル", "sellPrice": 40 },
   "unit": { "name": "モーター", "sellPrice": 80 }
 }

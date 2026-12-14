@@ -259,13 +259,19 @@ export class LineView {
   /** 納品したら、納品口から「+800」を浮かび上がらせる */
   #renderPops() {
     const delivered = this.sim.counters.delivered;
-    if (this.lastDelivered === undefined) this.lastDelivered = delivered;
+    if (this.lastDelivered === undefined) {
+      this.lastDelivered = delivered;
+      this.lastRevenue = this.sim.counters.revenue;
+    }
     const n = delivered - this.lastDelivered;
     this.lastDelivered = delivered;
     if (n <= 0) return;
     const dock = this.eqViews.find((v) => v.type.category === "sink");
     if (!dock) return;
-    const price = (this.sim.defs.items.unit?.sellPrice ?? 0) * n;
+    // 売上の増えた分（納品する品物はお題で違う：コイル・モーターなど）
+    const revenue = this.sim.counters.revenue;
+    const price = revenue - (this.lastRevenue ?? 0);
+    this.lastRevenue = revenue;
     const x = px(dock.eq.pos.x + dock.type.footprint.w / 2);
     const y = px(dock.eq.pos.y);
     // お題（予算だけ）では売上がないので、個数を出す

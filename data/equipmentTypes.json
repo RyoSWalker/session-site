@@ -44,7 +44,7 @@
     },
     "price": 0,
     "processes": [
-      "delivery"
+      "delivery", "deliveryPart"
     ],
     "speed": 1,
     "needsOperator": false,
@@ -69,7 +69,7 @@
       "yield": 1.0,
       "powerKw": 0
     },
-    "description": "届いた製品はすぐに売れる（1 個 80 pt）"
+    "description": "届いた品物はすぐに売れる"
   },
   "manualBench": {
     "name": "手作業台",

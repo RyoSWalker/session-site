@@ -40,5 +40,11 @@
     "inputs": {},
     "outputs": {},
     "baseTimeSec": 0
+  },
+  "deliveryPart": {
+    "name": "納品",
+    "inputs": { "part": 1 },
+    "outputs": {},
+    "baseTimeSec": 0
   }
 }

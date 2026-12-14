@@ -27,7 +27,11 @@ export function hintFor(sim, ui) {
       return "そばにいる間だけ作業が進む。できたものは自動で持つ。全部できるまで待とう。";
     }
     if (has(p.carry, "unit")) return "モーター（軸つきの丸）ができた。納品口まで運ぼう。";
-    if (has(p.carry, "part")) return "コイル（しまの四角）ができた。組立の手作業台へ運ぼう。";
+    if (has(p.carry, "part")) {
+      // 納品口がコイルを受け取るライン（テーマ 1）なら納品口へ、そうでなければ組立へ
+      const dockTakesPart = sim.equipment.some((e) => sim.typeOf(e).category === "sink" && "part" in sim.processOf(e).inputs);
+      return dockTakesPart ? "コイル（しまの四角）ができた。納品口まで運ぼう。" : "コイル（しまの四角）ができた。組立の手作業台へ運ぼう。";
+    }
     if (has(p.carry, "plate")) {
       return `銅線（輪）を持った。巻線の手作業台を${TAP}して運ぼう。`;
     }

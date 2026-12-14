@@ -26,12 +26,12 @@ export function hintFor(sim, ui) {
     if (at && at.typeId === "manualBench" && (at.working || Object.keys(at.inBuffer).length)) {
       return "そばにいる間だけ作業が進む。できたものは自動で持つ。全部できるまで待とう。";
     }
-    if (has(p.carry, "unit")) return "製品（ひし形）ができた。納品口まで運ぼう。";
-    if (has(p.carry, "part")) return "部品（丸）ができた。組立の手作業台へ運ぼう。";
+    if (has(p.carry, "unit")) return "モーター（軸つきの丸）ができた。納品口まで運ぼう。";
+    if (has(p.carry, "part")) return "コイル（しまの四角）ができた。組立の手作業台へ運ぼう。";
     if (has(p.carry, "plate")) {
-      return `板材（四角）を持った。加工の手作業台を${TAP}して運ぼう。`;
+      return `銅線（輪）を持った。巻線の手作業台を${TAP}して運ぼう。`;
     }
-    return `資材置き場を${TAP}して、板材を取りに行こう。`;
+    return `資材置き場を${TAP}して、銅線を取りに行こう。`;
   }
 
   // お題（生産量）：結果を見てから、見る場所を示す
@@ -54,7 +54,7 @@ export function hintFor(sim, ui) {
 
   // 長く納品が止まっているとき
   if (sim.orderProgress() && t - ui.lastDeliveryAt > 180 && t > 180) {
-    return "しばらく納品が止まっている。部品や製品がどこで溜まっているか見てみよう。";
+    return "しばらく納品が止まっている。コイルやモーターがどこで溜まっているか見てみよう。";
   }
   return null;
 }

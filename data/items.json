@@ -1,5 +1,5 @@
 {
-  "plate": { "name": "板材", "buyPrice": 10 },
-  "part": { "name": "加工部品" },
-  "unit": { "name": "アクチュエータ", "sellPrice": 80 }
+  "plate": { "name": "銅線", "buyPrice": 10 },
+  "part": { "name": "コイル" },
+  "unit": { "name": "モーター", "sellPrice": 80 }
 }

@@ -210,7 +210,7 @@ body {
 .conveyor__center { fill: none; stroke: #fff; stroke-width: 1; stroke-dasharray: 3 5; }
 .conveyor__arrow { fill: none; stroke: var(--steel); stroke-width: 2; }
 .item { stroke: var(--sub2); stroke-width: 1.5; }
-.item--plate { fill: var(--silver); }
+.item--plate { fill: #C98A4B; } /* 銅の色 */
 .item--part { fill: var(--sub1); }
 .item--unit { fill: var(--pop); }
 

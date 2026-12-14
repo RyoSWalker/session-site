@@ -50,9 +50,19 @@ export class LineView {
 
   #defineShapes() {
     const defs = svg("defs");
-    defs.append(svg("rect", { id: "shape-plate", x: -6, y: -6, width: 12, height: 12, rx: 2 })); // 板材：四角
-    defs.append(svg("circle", { id: "shape-part", cx: 0, cy: 0, r: 6.5 })); // 加工部品：丸
-    defs.append(svg("polygon", { id: "shape-unit", points: "0,-8 8,0 0,8 -8,0" })); // 製品：ひし形
+    // 銅線：巻いた輪（真ん中が抜けている）
+    defs.append(svg("path", { id: "shape-plate", "fill-rule": "evenodd",
+      d: "M-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0Z M-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0Z" }));
+    // コイル：巻き線のしまが入った四角
+    const coil = svg("g", { id: "shape-part" });
+    coil.append(svg("rect", { x: -7, y: -6, width: 14, height: 12, rx: 3 }));
+    for (const x of [-2.5, 2.5]) coil.append(svg("line", { x1: x, y1: -6, x2: x, y2: 6 }));
+    defs.append(coil);
+    // モーター：丸い胴に、右へ軸が出ている
+    const motor = svg("g", { id: "shape-unit" });
+    motor.append(svg("rect", { x: 5, y: -2, width: 6, height: 4, rx: 1 }));
+    motor.append(svg("circle", { cx: -1, cy: 0, r: 7.5 }));
+    defs.append(motor);
     const hatch = svg("pattern", { id: "hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
     hatch.append(svg("rect", { width: 3, height: 6, class: "hatch" }));
     defs.append(hatch);
@@ -95,7 +105,7 @@ export class LineView {
     this.root.classList.toggle("floor--small", key === "small");
   }
 
-  /** 小さく描くときの短い名前（加工・組立・棚など） */
+  /** 小さく描くときの短い名前（巻線・組立・棚など） */
   #shortName(eq, type) {
     if (type.category === "source") return "資材";
     if (type.category === "sink") return "納品";
@@ -147,7 +157,7 @@ export class LineView {
       g.append(svg("text", { class: "eq__name", x: x + 8, y: y + 17 }, type.name));
       view.count = svg("text", { class: "eq__stock", x: x + w / 2, y: y + h / 2 + 12, "text-anchor": "middle" });
       g.append(view.count);
-      g.append(svg("text", { class: "eq__sub", x: x + w / 2, y: y + h - 10, "text-anchor": "middle" }, type.category === "source" ? "在庫（枚）" : "納品（個）"));
+      g.append(svg("text", { class: "eq__sub", x: x + w / 2, y: y + h - 10, "text-anchor": "middle" }, type.category === "source" ? "在庫（巻）" : "納品（個）"));
       this.layers.equipment.append(g);
       return view;
     }

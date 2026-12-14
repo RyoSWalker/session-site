@@ -11,7 +11,7 @@ import { renderReview } from "./review.js";
 const SPEEDS = [1, 4, 16, 32];
 const fill = (node, ...children) => node.replaceChildren(...children.filter((c) => c !== null && c !== undefined && c !== false));
 const MAX_STEPS_PER_FRAME = 4000;
-const ITEM_NAMES = { plate: "板材", part: "部品", unit: "製品" };
+const ITEM_NAMES = { plate: "銅線", part: "コイル", unit: "モーター" };
 const ACTIVITY = { walking: "歩いている", working: "設備のそばにいる", idle: "立ち止まっている" };
 
 /**

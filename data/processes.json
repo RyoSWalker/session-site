@@ -8,7 +8,7 @@
     "baseTimeSec": 0
   },
   "machining": {
-    "name": "加工",
+    "name": "巻線",
     "inputs": {
       "plate": 1
     },

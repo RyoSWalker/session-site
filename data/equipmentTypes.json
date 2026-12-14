@@ -33,7 +33,7 @@
       "yield": 1.0,
       "powerKw": 0
     },
-    "description": "資材は買えるだけすぐに並ぶ（1 枚 10 pt）"
+    "description": "銅線は買えるだけすぐに並ぶ（1 巻 10 pt）"
   },
   "shippingDock": {
     "name": "納品口",
@@ -115,9 +115,9 @@
     "laborCostPerCycle": 15
   },
   "semiAutoMachine": {
-    "name": "半自動加工機",
+    "name": "半自動巻線機",
     "category": "semi",
-    "description": "材料は人が入れる（コンベアからは受け取れない）。加工は自動",
+    "description": "銅線は人が掛ける（コンベアからは受け取れない）。巻くのは自動",
     "footprint": {
       "w": 2,
       "h": 2
@@ -156,7 +156,7 @@
     }
   },
   "generalMachine": {
-    "name": "汎用加工機",
+    "name": "汎用巻線機",
     "category": "auto",
     "description": "安いが遅め。入口と出口の置き場が小さい",
     "footprint": {
@@ -197,9 +197,9 @@
     }
   },
   "autoMachine": {
-    "name": "自動加工機",
+    "name": "自動巻線機",
     "category": "auto",
-    "description": "速い加工機",
+    "description": "速い巻線機",
     "footprint": {
       "w": 3,
       "h": 2

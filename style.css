@@ -378,7 +378,7 @@ body {
 /* ===== 学習：ステージ一覧・お題・設問・記録 ===== */
 .lead { font-size: 15px; line-height: 1.7; margin: 4px 0 6px; }
 .select-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 14px 0 6px; }
-.select-tools .stage-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.stage-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .stage-row { background: #fff; border: 1px solid var(--line, #d9dde3); border-radius: 12px; padding: 14px 18px; }
 .stage-row.is-cleared { border-color: var(--core); }
 .stage-row--demo { background: transparent; border-style: dashed; }
@@ -457,3 +457,29 @@ body {
 .effect__note { margin: 8px 0 0; font-size: 13px; }
 .chart__mark { stroke: var(--core); stroke-width: 1.5; stroke-dasharray: 4 3; }
 @media (max-width: 600px) { .effect__row { grid-template-columns: 6.5em 1fr 5.5em; gap: 6px; } }
+
+/* ===== トップ：サイトのテーマと、教育テーマのアジェンダ ===== */
+.flow { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; counter-reset: flow; margin: 12px 0 4px; padding: 0; }
+.flow li { counter-increment: flow; display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px; border-radius: 999px; background: var(--tint); color: var(--sub2); font-size: 13px; font-weight: 600; }
+.flow li::before { content: counter(flow); display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--core); color: #fff; font-size: 11px; }
+.flow li:not(:last-child)::after { content: "→"; margin-left: 6px; color: var(--steel); font-weight: 400; }
+.agenda { margin: 22px 0 0; }
+.agenda__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 10px; }
+.agenda__title { margin: 0; font-size: 18px; }
+.agenda__list { display: flex; flex-direction: column; gap: 12px; }
+.agenda-item { display: grid; grid-template-columns: 44px 1fr; gap: 14px; background: #fff; border: 1px solid var(--line, #d9dde3); border-radius: 12px; padding: 14px 18px 14px 14px; }
+.agenda-item.is-next { border: 2px solid var(--core); }
+.agenda-item.is-cleared { background: #FBFCFD; }
+.agenda-item__no { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); color: var(--sub2); font: 800 18px/1 ui-monospace, "Consolas", "Menlo", monospace; }
+.agenda-item.is-next .agenda-item__no { background: var(--core); color: #fff; }
+.agenda-item.is-cleared .agenda-item__no { background: var(--core); color: #fff; }
+.agenda-item__kicker { margin: 0; font-size: 12px; color: var(--steel); font-weight: 600; }
+.agenda-item__theme { margin: 2px 0 0; font-size: 18px; }
+.agenda-item__done { font-size: 12px; font-weight: 700; color: var(--core); }
+.extras { margin: 22px 0 0; padding-top: 12px; border-top: 1px dashed var(--silver); }
+.extras h3 { margin: 0 0 6px; font-size: 14px; color: var(--steel); }
+.extras__item { margin: 0; font-size: 13px; }
+@media (max-width: 600px) {
+  .agenda-item { grid-template-columns: 1fr; gap: 6px; }
+  .agenda-item__no { width: 32px; height: 32px; font-size: 15px; }
+}

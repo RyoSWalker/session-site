@@ -76,41 +76,65 @@ export async function startApp(root) {
     initPalette(palette);
   }
 
+  /**
+   * トップ：サイトのテーマ（テキスト × シミュレーションで製造業のノウハウを学ぶ）と、
+   * 教育テーマごとのアジェンダ。上から順に進める
+   */
   function showSelect() {
     const progress = loadProgress();
     const learning = loadLearning();
-    const cards = stages.map((s) => {
+    const agenda = stages.filter((s) => s.mission);
+    const extras = stages.filter((s) => !s.mission);
+    const totalMin = agenda.reduce((a, s) => a + (s.estimateMin ?? 0), 0);
+    const doneCount = agenda.filter((s) => progress[s.id]?.cleared).length;
+    const nextUp = agenda.find((s) => !progress[s.id]?.cleared);
+
+    const item = (s, i) => {
       const p = progress[s.id];
       const r = learning[s.id];
       const parent = s.product?.from ? byId.get(s.product.from) : null;
       const needParent = parent && !progress[parent.id]?.cleared;
-      return el("article", { id: `row-${s.id}`, class: `stage-row ${s.mission ? "" : "stage-row--demo"} ${p?.cleared ? "is-cleared" : ""}` },
-        el("div", { class: "stage-row__head" },
-          el("span", { class: "stage-card__level" }, s.mission ? `Lv${s.level}` : "見本"),
-          el("h3", { class: "stage-row__name" }, s.name),
-          s.learning ? el("span", { class: "stage-row__theme" }, s.learning.theme) : null,
-          el("span", { class: "header__spacer" }),
-          p?.cleared ? el("span", { class: "stage-card__best" }, `✓ クリア${r?.fun ? `・楽しさ ${"★".repeat(r.fun)}` : ""}`) : null,
-          el("button", { class: p?.cleared ? "btn-secondary" : "btn-primary", type: "button", onclick: () => nav.toStage(s.id) },
-            p?.cleared ? "もう一度" : s.mission ? "挑戦する" : "見る")),
-        s.product
-          ? el("p", { class: "stage-row__meta" },
-              el("span", { class: "stage-row__product" }, `作るモノ：${s.product.name}`),
-              s.estimateMin ? el("span", {}, `目安 約 ${s.estimateMin} 分`) : null,
-              needParent ? el("span", { class: "stage-row__order" }, `おすすめ：先に「${parent.name}」（${parent.product.name}）`) : null)
-          : null,
-        s.problem ? el("p", { class: "stage-row__problem" }, el("strong", {}, "お題　"), s.problem) : el("p", { class: "muted" }, s.description),
-        learningBlock(s));
-    });
-    frame("ステージを選ぶ",
+      return el("article", { id: `row-${s.id}`, class: `agenda-item ${p?.cleared ? "is-cleared" : ""} ${s === nextUp ? "is-next" : ""}` },
+        el("div", { class: "agenda-item__no", "aria-hidden": "true" }, p?.cleared ? "✓" : String(i + 1)),
+        el("div", { class: "agenda-item__body" },
+          el("div", { class: "stage-row__head" },
+            el("div", {},
+              el("p", { class: "agenda-item__kicker" }, `テーマ ${i + 1}・Lv${s.level}・約 ${s.estimateMin ?? "?"} 分`),
+              el("h3", { class: "agenda-item__theme" }, s.learning?.theme ?? s.name)),
+            el("span", { class: "header__spacer" }),
+            p?.cleared ? el("span", { class: "agenda-item__done" }, `完了${r?.fun ? `・楽しさ ${"★".repeat(r.fun)}` : ""}`) : null,
+            el("button", { class: p?.cleared ? "btn-secondary" : "btn-primary", type: "button", onclick: () => nav.toStage(s.id) },
+              p?.cleared ? "もう一度" : s === nextUp ? "このテーマを始める" : "始める")),
+          el("p", { class: "stage-row__meta" },
+            el("span", {}, `演習：${s.name}`),
+            s.product ? el("span", { class: "stage-row__product" }, `作るモノ：${s.product.name}`) : null,
+            needParent ? el("span", { class: "stage-row__order" }, `おすすめ：先にテーマ ${agenda.indexOf(parent) + 1}`) : null),
+          s.problem ? el("p", { class: "stage-row__problem" }, el("strong", {}, "お題　"), s.problem) : null,
+          learningBlock(s)));
+    };
+
+    frame("製造業のノウハウを、読んで・動かして身につける",
       el("p", { class: "lead" },
-        "各ステージでは、課題を抱えたラインを渡されます。詰将棋のように、限られた予算で「どこに手を入れれば効くか」を考えて、ラインにメスを入れよう。"),
-      el("p", { class: "muted" },
-        "改善の目的はいつも同じ：お客さんの注文に、ムダなく応えられるラインにすること。ステージが進むごとに、ばらつき・故障といった現実の要素が 1 つずつ加わります。"),
-      el("div", { class: "select-tools" },
-        el("button", { class: "btn-secondary", type: "button", onclick: showRecord }, "学習の記録を見る")),
+        "このサイトは、製造ラインの改善に欠かせない考え方を、テキストとシミュレーションの両方から学ぶ教材です。",
+        "テキストで考え方をつかみ、シミュレーションでは課題を抱えたラインに自分の手で改善を加えて、その効果を数字と目で確かめます。",
+        "読むだけ、遊ぶだけでは身につきにくい現場のノウハウを、2 つを行き来しながら実感として覚えていきます。"),
+      el("ol", { class: "flow", "aria-label": "各テーマの進め方" },
+        ...["テキストで学ぶ", "自分の考えを答える", "ラインに手を入れる", "効果を確かめる", "ふり返る"].map((t) => el("li", {}, t))),
+      el("section", { class: "agenda", "aria-labelledby": "agenda-title" },
+        el("div", { class: "agenda__head" },
+          el("h2", { id: "agenda-title", class: "agenda__title" }, "アジェンダ"),
+          el("span", { class: "muted" }, `全 ${agenda.length} テーマ・約 ${totalMin} 分・${doneCount} / ${agenda.length} 完了`),
+          el("span", { class: "header__spacer" }),
+          el("button", { class: "btn-secondary", type: "button", onclick: showRecord }, "学習の記録を見る")),
+        el("div", { class: "agenda__list" }, agenda.map(item))),
       productTree(progress),
-      el("div", { class: "stage-list" }, cards));
+      extras.length
+        ? el("section", { class: "extras" },
+            el("h3", {}, "付録"),
+            ...extras.map((s) => el("p", { class: "extras__item" },
+              el("strong", {}, s.name), el("span", { class: "muted" }, `　${s.description}　`),
+              el("button", { class: "btn-secondary", type: "button", onclick: () => nav.toStage(s.id) }, "見る"))))
+        : null);
   }
 
   /**

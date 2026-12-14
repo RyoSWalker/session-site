@@ -45,7 +45,8 @@ export function learningSummary(stages, progress) {
       post: r.post ?? null,
       fun: r.fun ?? null,
       fails: r.fails ?? null,
-      clearSec: r.clearSec ?? null,
+      clearSec: r.clearSec ?? null, // ゲームの中の時間
+      playSec: r.playSec ?? null, // 実際にかかった時間（研修の時間配分を見る）
       cleared: Boolean(progress[s.id]?.cleared),
     };
   });
@@ -63,9 +64,10 @@ export function learningSummary(stages, progress) {
 
 /** 講師に渡す用：タブ区切りの表 */
 export function learningTsv(summary) {
-  const head = ["ステージ", "学ぶこと", "事前", "事後", "楽しさ", "届かなかった回数", "クリアまでの時間（秒）"];
+  const head = ["ステージ", "作るモノ", "学ぶこと", "事前", "事後", "楽しさ", "届かなかった回数", "実際にかかった時間（分）", "目安（分）"];
   const mark = (a) => (a ? (a.correct ? "正解" : "不正解") : "");
   const lines = summary.rows.map((r) =>
-    [r.stage.name, r.stage.learning?.theme ?? "", mark(r.pre), mark(r.post), r.fun ?? "", r.fails ?? "", r.clearSec != null ? Math.round(r.clearSec) : ""].join("\t"));
+    [r.stage.name, r.stage.product?.name ?? "", r.stage.learning?.theme ?? "", mark(r.pre), mark(r.post), r.fun ?? "", r.fails ?? "",
+      r.playSec != null ? (r.playSec / 60).toFixed(1) : "", r.stage.estimateMin ?? ""].join("\t"));
   return [head.join("\t"), ...lines].join("\n");
 }

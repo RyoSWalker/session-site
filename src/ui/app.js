@@ -1,6 +1,6 @@
 // 本体：データを読み込み、ステージ選択とゲーム画面を切り替える
 import { createGame } from "./game.js";
-import { el, formatTime, learningBlock, yen } from "./format.js";
+import { el, learningBlock, yen } from "./format.js";
 import { clearLearning, learningSummary, learningTsv, loadLearning } from "./learning.js";
 import { campaignScore, loadProgress } from "./hints.js";
 
@@ -53,6 +53,8 @@ export async function startApp(root) {
       game = createGame(host, { items, processes, equipmentTypes, stage: structuredClone(byId.get(id)) }, nav);
     },
     missionStageIds: stages.filter((s) => s.mission).map((s) => s.id),
+    /** 作るモノの系統で、このステージから派生するステージ */
+    childrenOf: (id) => stages.filter((s) => s.product?.from === id),
     nextStageOf(id) {
       const playable = stages.filter((s) => s.mission);
       const i = playable.findIndex((s) => s.id === id);
@@ -80,7 +82,9 @@ export async function startApp(root) {
     const cards = stages.map((s) => {
       const p = progress[s.id];
       const r = learning[s.id];
-      return el("article", { class: `stage-row ${s.mission ? "" : "stage-row--demo"} ${p?.cleared ? "is-cleared" : ""}` },
+      const parent = s.product?.from ? byId.get(s.product.from) : null;
+      const needParent = parent && !progress[parent.id]?.cleared;
+      return el("article", { id: `row-${s.id}`, class: `stage-row ${s.mission ? "" : "stage-row--demo"} ${p?.cleared ? "is-cleared" : ""}` },
         el("div", { class: "stage-row__head" },
           el("span", { class: "stage-card__level" }, s.mission ? `Lv${s.level}` : "見本"),
           el("h3", { class: "stage-row__name" }, s.name),
@@ -89,6 +93,12 @@ export async function startApp(root) {
           p?.cleared ? el("span", { class: "stage-card__best" }, `✓ クリア${r?.fun ? `・楽しさ ${"★".repeat(r.fun)}` : ""}`) : null,
           el("button", { class: p?.cleared ? "btn-secondary" : "btn-primary", type: "button", onclick: () => nav.toStage(s.id) },
             p?.cleared ? "もう一度" : s.mission ? "挑戦する" : "見る")),
+        s.product
+          ? el("p", { class: "stage-row__meta" },
+              el("span", { class: "stage-row__product" }, `作るモノ：${s.product.name}`),
+              s.estimateMin ? el("span", {}, `目安 約 ${s.estimateMin} 分`) : null,
+              needParent ? el("span", { class: "stage-row__order" }, `おすすめ：先に「${parent.name}」（${parent.product.name}）`) : null)
+          : null,
         s.problem ? el("p", { class: "stage-row__problem" }, el("strong", {}, "お題　"), s.problem) : el("p", { class: "muted" }, s.description),
         learningBlock(s));
     });
@@ -100,7 +110,38 @@ export async function startApp(root) {
       el("div", { class: "select-tools" },
         campaignBanner(),
         el("button", { class: "btn-secondary", type: "button", onclick: showRecord }, "学習の記録を見る")),
+      productTree(progress),
       el("div", { class: "stage-list" }, cards));
+  }
+
+  /**
+   * 作るモノの系統図：基本の小型モーターから、お題ごとに派生していく。
+   * クリアしたモノは「任せられる」になり、その先の派生が開く
+   */
+  function productTree(progress) {
+    const withProduct = stages.filter((s) => s.product);
+    if (!withProduct.length) return null;
+    const totalMin = stages.reduce((a, s) => a + (s.estimateMin ?? 0), 0);
+    const node = (s) => {
+      const cleared = Boolean(progress[s.id]?.cleared);
+      const parentCleared = !s.product.from || Boolean(progress[s.product.from]?.cleared);
+      const state = cleared ? "is-done" : parentCleared ? "is-open" : "is-locked";
+      const kids = withProduct.filter((c) => c.product.from === s.id);
+      return el("li", {},
+        el("button", {
+          class: `tree__node ${state}`, type: "button",
+          onclick: () => document.getElementById(`row-${s.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        },
+          el("span", { class: "tree__mark", "aria-hidden": "true" }, cleared ? "✓" : parentCleared ? "▶" : "🔒"),
+          el("span", { class: "tree__name" }, s.product.name),
+          el("span", { class: "tree__sub" }, `Lv${s.level} ${s.learning?.theme ?? s.name}・約 ${s.estimateMin ?? "?"} 分`)),
+        kids.length ? el("ul", {}, kids.map(node)) : null);
+    };
+    return el("section", { class: "tree", "aria-label": "作るモノの系統" },
+      el("div", { class: "tree__head" },
+        el("h3", {}, "作るモノの系統"),
+        el("span", { class: "muted" }, `基本の小型モーターから、お題ごとに派生したモノを作る。全部で約 ${totalMin} 分。`)),
+      el("ul", { class: "tree__root" }, withProduct.filter((s) => !s.product.from).map(node)));
   }
 
   /** 学習の記録：事前・事後の正答、楽しさ、届かなかった回数（eラーニングの指標） */
@@ -122,7 +163,7 @@ export async function startApp(root) {
         tile("楽しさの平均", sum.funAvg != null ? `★ ${sum.funAvg.toFixed(1)}` : "—", "5 段階"),
         tile("クリア", `${sum.cleared} / ${quizStages.length}`, "ステージ")),
       el("table", { class: "record__table" },
-        el("thead", {}, el("tr", {}, ...["ステージ", "学ぶこと", "事前", "事後", "楽しさ", "届かなかった回数", "クリアまで"].map((h) => el("th", {}, h)))),
+        el("thead", {}, el("tr", {}, ...["ステージ", "学ぶこと", "事前", "事後", "楽しさ", "届かなかった回数", "かかった時間", "目安"].map((h) => el("th", {}, h)))),
         el("tbody", {}, sum.rows.map((r) => el("tr", {},
           el("td", {}, r.stage.name),
           el("td", {}, r.stage.learning?.theme ?? ""),
@@ -130,7 +171,8 @@ export async function startApp(root) {
           el("td", { class: r.post?.correct ? "ok" : "" }, mark(r.post)),
           el("td", {}, r.fun ? "★".repeat(r.fun) : "—"),
           el("td", {}, r.stage.mission?.kind === "throughput" && r.fails != null ? `${r.fails} 回` : "—"),
-          el("td", {}, r.clearSec != null ? formatTime(r.clearSec) : "—"))))),
+          el("td", {}, r.playSec != null ? `${(r.playSec / 60).toFixed(1)} 分` : "—"),
+          el("td", {}, r.stage.estimateMin ? `${r.stage.estimateMin} 分` : "—"))))),
       el("div", { class: "review__actions" },
         el("button", { class: "btn-secondary", type: "button", onclick: showSelect }, "← ステージ選択"),
         el("button", {

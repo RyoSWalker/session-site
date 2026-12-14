@@ -11,7 +11,6 @@ import { renderReview } from "./review.js";
 const SPEEDS = [1, 4, 16, 32];
 const fill = (node, ...children) => node.replaceChildren(...children.filter((c) => c !== null && c !== undefined && c !== false));
 const MAX_STEPS_PER_FRAME = 4000;
-const ITEM_NAMES = { plate: "銅線", part: "コイル", unit: "モーター" };
 const ACTIVITY = { walking: "歩いている", working: "設備のそばにいる", idle: "立ち止まっている" };
 
 /**
@@ -25,7 +24,9 @@ export function createGame(root, defs, nav) {
   let sim;
   let view;
   let paused = true; // はじめの説明を閉じるまで止めておく
-  let speed = 1;
+  // はじめの速さはお題が決める（お題は 1 回の測定が 1 分ほどで終わる速さ）
+  const startSpeed = SPEEDS.includes(stage.speed) ? stage.speed : 1;
+  let speed = startSpeed;
   let buildMode = false;
   let pausedBeforeBuild = false;
   let tool = null; // { kind: "place"|"conveyor"|"relocate"|"remove", ... }
@@ -133,12 +134,15 @@ export function createGame(root, defs, nav) {
     screen.classList.toggle("is-building", buildMode);
   }
 
+  const itemName = (k) => sim.defs.items[k]?.name ?? k;
+
   // ---------- シミュレーションの用意 ----------
   function newSim() {
     sim = new Simulation(structuredClone(defs));
     floorWrap.replaceChildren();
     view = new LineView(floorWrap, sim);
-    ui = { lastDeliveryAt: 0, lastDelivered: 0, buildOpened: false, fails: 0, measurePhase: null };
+    ui = { lastDeliveryAt: 0, lastDelivered: 0, buildOpened: false, fails: 0, measurePhase: null, realSec: 0 };
+    speed = startSpeed;
     selectedId = null;
     tool = null;
     finishedShown = false;
@@ -415,7 +419,7 @@ export function createGame(root, defs, nav) {
     if (!sideDynamic) return;
     if (sideDynamic.player && sim.player) {
       const p = sim.player;
-      const carry = Object.entries(p.carry).filter(([, n]) => n > 0).map(([k, n]) => `${ITEM_NAMES[k] ?? k} ${n}`).join("・") || "なし";
+      const carry = Object.entries(p.carry).filter(([, n]) => n > 0).map(([k, n]) => `${itemName(k)} ${n}`).join("・") || "なし";
       fill(sideDynamic.player,
         el("div", {}, `持ち物：${carry}（最大 ${p.capacity} 個）`),
         el("div", { class: "muted" }, ACTIVITY[sim.playerActivity()]),
@@ -429,7 +433,7 @@ export function createGame(root, defs, nav) {
         const t = sim.typeOf(eq);
         const s = STATE_VIEW[eq.state];
         const mean = sim.meanCycleSecOf(eq);
-        const buf = (b) => Object.entries(b).map(([k, n]) => `${ITEM_NAMES[k] ?? k}${n}`).join(" ") || "0";
+        const buf = (b) => Object.entries(b).map(([k, n]) => `${itemName(k)}${n}`).join(" ") || "0";
         fill(sideDynamic.selected,
           el("div", { class: "side__eqname" }, equipmentLabel(defs, eq.typeId, eq.processId)),
           t.category === "source" || t.category === "sink" ? null : el("div", { class: `badge badge--${eq.state}` }, `${s.icon} ${s.label}`),
@@ -543,11 +547,13 @@ export function createGame(root, defs, nav) {
         el("div", { class: "review__panel review__panel--intro", role: "dialog", "aria-modal": "true", "aria-labelledby": "intro-title" },
           el("p", { class: "review__lead" }, `Lv${stage.level}`),
           el("h2", { id: "intro-title", class: "review__title" }, stage.name),
+          stage.product ? el("p", { class: "intro__product" }, `作るモノ：${stage.product.name}`, el("span", { class: "muted" }, `（${stage.product.note}）`)) : null,
           el("p", {}, stage.description),
+          stage.estimateMin ? el("p", { class: "muted" }, `目安の時間：約 ${stage.estimateMin} 分`) : null,
           stage.problem ? el("p", { class: "intro__goal" }, `お題：${stage.problem}`) : null,
           learningBlock(stage),
           stage.mission?.kind === "throughput"
-            ? el("p", { class: "muted" }, `建設で手を入れると、ラインが落ち着くのを待ってから生産量を ${formatTime(stage.mission.measureSec)} 測ります。配置を変えるたびに測り直し。時間制限はありません。`)
+            ? el("p", { class: "muted" }, `建設で手を入れると、ラインが落ち着くのを待ってから、生産量をゲームの中の ${formatTime(stage.mission.measureSec)} 測ります。はじめの速さ（${startSpeed}×）なら、結果が出るまで約 ${Math.round((stage.mission.warmupSec + stage.mission.measureSec) / startSpeed)} 秒。配置を変えるたびに測り直し。時間制限はありません。`)
             : stage.mission ? el("p", { class: "muted" }, "時間制限はありません。自分のペースで、ラインを組んで動かしてみよう。") : null,
           quizBox,
           el("div", { class: "review__actions" }, startBtn),
@@ -564,11 +570,13 @@ export function createGame(root, defs, nav) {
     markCleared(stage.id, sim.finishedAtSec, stageScore(sim));
     const after = campaignScore(nav.missionStageIds);
     const prevRecord = loadLearning()[stage.id];
-    if (prevRecord?.clearSec == null) recordLearning(stage.id, { clearSec: sim.finishedAtSec, fails: ui.fails });
+    if (prevRecord?.clearSec == null) recordLearning(stage.id, { clearSec: sim.finishedAtSec, playSec: Math.round(ui.realSec), fails: ui.fails });
     const next = nav.nextStageOf(stage.id);
     modalHost.replaceChildren(renderReview(sim, {
       nextStage: next,
       fails: ui.fails,
+      unlocks: nav.childrenOf(stage.id),
+      playSec: ui.realSec,
       learning: { record: loadLearning()[stage.id] ?? {}, save: (patch) => recordLearning(stage.id, patch) },
       campaign: { ...after, firstComplete: before.score === null && after.score !== null },
       onRetry: () => {
@@ -606,6 +614,8 @@ export function createGame(root, defs, nav) {
     if (!alive) return;
     const realDt = Math.min((now - last) / 1000, 0.25);
     last = now;
+    // 実際にかかった時間：はじめの説明を閉じてからクリアまで（建設中・一時停止中も考えている時間として数える）
+    if (!sim.finished && !modalHost.childElementCount) ui.realSec += realDt;
     if (!paused && !sim.finished) {
       acc += realDt * speed;
       let steps = 0;

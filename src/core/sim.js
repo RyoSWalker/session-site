@@ -64,6 +64,14 @@ export class Simulation {
         Object.assign(processes[id], o);
       }
     }
+    // お題ごとの品目の上書き（例：このお題で作るのは防水モーター）
+    if (stage.itemOverrides) {
+      items = structuredClone(items);
+      for (const [id, o] of Object.entries(stage.itemOverrides)) {
+        if (!items[id]) throw new Error(`上書きする品目がありません: ${id}`);
+        Object.assign(items[id], o);
+      }
+    }
     this.defs = { items, processes, equipmentTypes };
     this.stage = stage;
     this.dtSec = stage.dtSec ?? 0.1;

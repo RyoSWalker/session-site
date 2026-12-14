@@ -422,3 +422,32 @@ body {
 .record__table td.ok { color: #2f8a50; font-weight: 700; }
 .side__problem p { margin: 4px 0; line-height: 1.6; }
 .side__problem > p:first-of-type { font-weight: 700; color: var(--sub2); }
+
+/* ===== 作るモノの系統図 ===== */
+.tree { margin: 16px 0 4px; padding: 14px 16px; background: #fff; border: 1px solid var(--silver); border-radius: 12px; }
+.tree__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+.tree__head h3 { margin: 0; font-size: 15px; color: var(--sub2); }
+.tree__head .muted { font-size: 12px; }
+.tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul ul { margin-left: 18px; padding-left: 14px; border-left: 2px solid var(--silver); }
+.tree li { position: relative; padding: 4px 0; }
+.tree ul ul > li::before { content: ""; position: absolute; left: -14px; top: 22px; width: 12px; border-top: 2px solid var(--silver); }
+.tree__node {
+  display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; text-align: left;
+  padding: 7px 12px; border-radius: 10px; border: 1px solid var(--silver); background: #fff; color: var(--text); cursor: pointer; font: inherit;
+}
+.tree__node:hover { border-color: var(--core); }
+.tree__node.is-done { background: var(--tint); border-color: var(--core); }
+.tree__node.is-locked { color: var(--steel); border-style: dashed; }
+.tree__mark { font-size: 12px; width: 1.2em; }
+.tree__node.is-done .tree__mark { color: var(--core); font-weight: 800; }
+.tree__name { font-weight: 700; font-size: 14px; }
+.tree__sub { font-size: 12px; color: var(--steel); }
+.stage-row__meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; font-size: 12px; color: var(--steel); }
+.stage-row__product { font-weight: 700; color: var(--sub2); }
+.stage-row__order { color: var(--sub2); }
+.intro__product { font-weight: 700; color: var(--sub2); }
+.intro__product .muted { font-weight: 400; margin-left: 4px; }
+.unlock { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: var(--tint); border: 1px solid var(--core); }
+.unlock p { margin: 2px 0; }
+.unlock__next { font-size: 13px; color: var(--sub2); }

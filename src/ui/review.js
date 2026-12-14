@@ -9,7 +9,8 @@ const STATE_ORDER = ["running", "starved", "blocked", "down", "setup", "idle"];
 /**
  * @param {import("../core/sim.js").Simulation} sim
  * @param {{ nextStage: object|null, campaign: {score: number|null, left: number, firstComplete: boolean}, fails: number,
- *   learning: { record: object, save: (patch: object) => void }, onRetry: Function, onNext: Function, onSelect: Function }} opts
+ *   learning: { record: object, save: (patch: object) => void }, unlocks: object[], playSec: number,
+ *   onRetry: Function, onNext: Function, onSelect: Function }} opts
  */
 export function renderReview(sim, opts) {
   const c = sim.counters;
@@ -44,6 +45,7 @@ export function renderReview(sim, opts) {
     { class: "review__panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "review-title" },
     el("h2", { id: "review-title", class: "review__title" }, "クリア！"),
     el("p", { class: "review__lead" }, lead(sim)),
+    unlockSection(sim, opts.unlocks ?? []),
     afterQuiz(sim.stage, opts.learning),
     campaignSection(opts.campaign),
     el(
@@ -55,6 +57,9 @@ export function renderReview(sim, opts) {
       el("span", { class: "review__stat" }, el("small", {}, budget ? "残した予算" : "このステージの利益"), `${yen(budget ? sim.money : sim.money - start)} pt`),
       el("span", { class: "review__stat" }, el("small", {}, "買った設備"), `${sim.commands.filter((c) => c.type === "build").length} 台`),
       budget ? el("span", { class: "review__stat" }, el("small", {}, "届かなかった回数"), `${opts.fails ?? 0} 回`) : null,
+      opts.playSec != null
+        ? el("span", { class: "review__stat" }, el("small", {}, `実際にかかった時間${sim.stage.estimateMin ? `（目安 ${sim.stage.estimateMin} 分）` : ""}`), formatTime(opts.playSec))
+        : null,
     ),
     el(
       "div",
@@ -75,6 +80,18 @@ export function renderReview(sim, opts) {
     ),
   );
   return el("div", { class: "review" }, content);
+}
+
+/** 作るモノの系統：このラインを任されたことと、次に派生できるモノ */
+function unlockSection(sim, unlocks) {
+  const p = sim.stage.product;
+  if (!p) return null;
+  return el("section", { class: "unlock" },
+    el("p", { class: "unlock__got" }, "🔧 ", el("strong", {}, p.name), " のラインを任せられるようになった"),
+    unlocks.length
+      ? el("p", { class: "unlock__next" }, "ここから派生して作れるモノ：",
+          ...unlocks.flatMap((s, i) => [i ? "・" : "", el("strong", {}, s.product.name), `（${s.learning?.theme ?? s.name}）`]))
+      : null);
 }
 
 function lead(sim) {

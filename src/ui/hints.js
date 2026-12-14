@@ -42,7 +42,7 @@ export function hintFor(sim, ui) {
         ? `この配置では ${Math.round(m.ratePerHour)} 個/時。${sim.stage.hint ?? ""}`
         : `目標に届かなかった（${Math.round(m.ratePerHour)} 個/時）。${sim.stage.hint ?? "どこで待ちや詰まりが起きているか見てみよう。"}`;
     }
-    if (m.phase === "warmup") return "ラインが落ち着くのを待っている。速度を上げると早く結果が出る（上の 4×・16×・32×）。";
+    if (m.phase === "warmup") return "ラインが落ち着くのを待っている。待つ間に、ずっと緑の設備と、黄色や赤になる設備を見比べよう。";
     if (m.phase === "measuring") return "生産量を測っている。ランプの色を見比べながら待とう。";
     return null;
   }

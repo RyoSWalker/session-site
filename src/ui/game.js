@@ -7,6 +7,7 @@ import { el, equipmentLabel, formatTime, IS_TOUCH, learningBlock, quizOptions, T
 import { hintFor, markCleared } from "./hints.js";
 import { loadLearning, recordLearning } from "./learning.js";
 import { renderReview } from "./review.js";
+import { renderLesson } from "./lesson.js";
 
 const SPEEDS = [1, 4, 16, 32];
 const fill = (node, ...children) => node.replaceChildren(...children.filter((c) => c !== null && c !== undefined && c !== false));
@@ -399,6 +400,9 @@ export function createGame(root, defs, nav) {
         ? el("section", { class: "side__problem" }, el("h2", { class: "side__title" }, "お題"), el("p", {}, stage.problem),
           el("p", { class: "muted" }, `学ぶこと：${stage.learning?.theme ?? ""}`))
         : null,
+      stage.lesson
+        ? el("button", { class: "btn-secondary side__lesson", type: "button", onclick: reopenLesson }, "📖 テキストを開く")
+        : null,
       sim.player ? el("section", {}, el("h2", { class: "side__title" }, "作業者（あなた）"), sideDynamic.player) : null,
       el("section", {}, el("h2", { class: "side__title" }, "選んだ設備"), sideDynamic.selected),
       el("section", { class: "side__help" },
@@ -521,8 +525,28 @@ export function createGame(root, defs, nav) {
     toastTimer = setTimeout(() => toast.classList.remove("is-shown"), 4000);
   }
 
-  // ---------- はじめの説明と振り返り ----------
+  // ---------- 座学 → 演習の説明 → 振り返り ----------
+  /** ステージに入ったら、まず座学（教科書）。読み終えたら演習の説明へ */
   function showIntro() {
+    if (!stage.lesson?.pages?.length) return showPractice();
+    modalHost.replaceChildren(renderLesson(stage, { onDone: showPractice }));
+  }
+
+  /** 演習中にテキストを開き直す（時間は止める） */
+  function reopenLesson() {
+    const wasPaused = paused;
+    setPaused(true);
+    modalHost.replaceChildren(renderLesson(stage, {
+      doneLabel: "演習に戻る",
+      onDone: () => {
+        modalHost.replaceChildren();
+        setPaused(wasPaused);
+      },
+    }));
+  }
+
+  /** 演習（練習問題）の説明：お題・測り方・事前の設問 */
+  function showPractice() {
     const close = () => {
       modalHost.replaceChildren();
       setPaused(false);
@@ -534,7 +558,7 @@ export function createGame(root, defs, nav) {
     if (needPre) {
       startBtn.disabled = true;
       quizBox = el("section", { class: "quiz" },
-        el("h3", {}, "はじめる前に：あなたの考えは？"),
+        el("h3", {}, "演習の前に：あなたの考えは？"),
         el("p", { class: "muted" }, "正解は気にしなくて大丈夫。クリアしたあとに、もう一度同じ問いに答えます。"),
         quizOptions(stage.quiz, (i) => {
           recordLearning(stage.id, { pre: { choice: i, correct: i === stage.quiz.answer } });
@@ -545,18 +569,20 @@ export function createGame(root, defs, nav) {
     modalHost.replaceChildren(
       el("div", { class: "review" },
         el("div", { class: "review__panel review__panel--intro", role: "dialog", "aria-modal": "true", "aria-labelledby": "intro-title" },
-          el("p", { class: "review__lead" }, `Lv${stage.level}`),
+          el("p", { class: "review__lead" }, `演習・Lv${stage.level}　${stage.learning?.theme ?? ""}`),
           el("h2", { id: "intro-title", class: "review__title" }, stage.name),
           stage.product ? el("p", { class: "intro__product" }, `作るモノ：${stage.product.name}`, el("span", { class: "muted" }, `（${stage.product.note}）`)) : null,
           el("p", {}, stage.description),
           stage.estimateMin ? el("p", { class: "muted" }, `目安の時間：約 ${stage.estimateMin} 分`) : null,
           stage.problem ? el("p", { class: "intro__goal" }, `お題：${stage.problem}`) : null,
-          learningBlock(stage),
+          stage.lesson ? null : learningBlock(stage), // 座学のあるテーマは、まとめを座学の最後で読んでいる
           stage.mission?.kind === "throughput"
             ? el("p", { class: "muted" }, `建設で手を入れると、ラインが落ち着くのを待ってから、生産量をゲームの中の ${formatTime(stage.mission.measureSec)} 測ります。はじめの速さ（${startSpeed}×）なら、結果が出るまで約 ${Math.round((stage.mission.warmupSec + stage.mission.measureSec) / startSpeed)} 秒。配置を変えるたびに測り直し。時間制限はありません。`)
             : stage.mission ? el("p", { class: "muted" }, "時間制限はありません。自分のペースで、ラインを組んで動かしてみよう。") : null,
           quizBox,
-          el("div", { class: "review__actions" }, startBtn),
+          el("div", { class: "review__actions" },
+            stage.lesson ? el("button", { class: "btn-secondary", type: "button", onclick: showIntro }, "← テキストに戻る") : null,
+            startBtn),
         )));
     if (!needPre) startBtn.focus();
   }
@@ -577,8 +603,9 @@ export function createGame(root, defs, nav) {
       playSec: ui.realSec,
       learning: { record: loadLearning()[stage.id] ?? {}, save: (patch) => recordLearning(stage.id, patch) },
       onRetry: () => {
+        // もう一度は演習から（座学はサイドの「テキストを開く」で読み直せる）
         newSim();
-        showIntro();
+        showPractice();
       },
       onNext: () => nav.toStage(next.id),
       onSelect: () => nav.toSelect(),

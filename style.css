@@ -483,3 +483,44 @@ body {
   .agenda-item { grid-template-columns: 1fr; gap: 6px; }
   .agenda-item__no { width: 32px; height: 32px; font-size: 15px; }
 }
+
+/* ===== 座学（教科書） ===== */
+.lesson { max-width: 720px; }
+.lesson__top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.lesson__kicker { font-size: 12px; font-weight: 700; color: var(--core); letter-spacing: 0.04em; }
+.lesson__dots { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.lesson__dots button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--silver); background: #fff; color: var(--steel); font-size: 12px; cursor: pointer; }
+.lesson__dots .is-read button { background: var(--tint); color: var(--sub2); border-color: var(--tint); }
+.lesson__dots .is-current button { background: var(--core); color: #fff; border-color: var(--core); font-weight: 700; }
+.lesson__skip { margin-left: auto; border: 0; background: transparent; color: var(--steel); font-size: 12px; text-decoration: underline; cursor: pointer; }
+.lesson__title { margin: 14px 0 8px; font-size: 22px; color: var(--sub2); }
+.lesson__body p { margin: 0 0 10px; font-size: 15px; line-height: 1.85; }
+.lesson__body strong { color: var(--sub2); background: linear-gradient(transparent 62%, var(--tint) 62%); }
+.lesson__example { margin: 12px 0; padding: 10px 14px; border-left: 4px solid var(--pop); background: #FFFBF4; border-radius: 4px; font-size: 14px; }
+.lesson__example > strong { display: block; margin-bottom: 4px; color: var(--sub2); }
+.lesson__example p { margin: 2px 0; line-height: 1.7; }
+.lesson__summary { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--silver); }
+.lesson__summary h3 { margin: 10px 0 0; font-size: 14px; color: var(--sub2); }
+.fig-flow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 14px 0; padding: 14px; background: var(--tint); border-radius: 10px; }
+.fig-flow__arrow { color: var(--steel); font-size: 18px; }
+.fig-step { display: flex; flex-direction: column; align-items: center; min-width: 76px; padding: 8px 12px; border-radius: 9px; background: #fff; border: 2px solid var(--sub2); }
+.fig-step strong { font-size: 14px; color: var(--sub2); }
+.fig-step small { font-size: 12px; color: var(--steel); }
+.fig-step--bottleneck { border-color: var(--lamp-green); box-shadow: 0 0 0 3px rgba(52, 199, 123, 0.25); }
+.fig-step--blocked, .fig-step--starved { border-color: var(--lamp-yellow); }
+.fig-step--down { border-color: var(--lamp-red); }
+.fig-step--buffer { border-style: dashed; border-color: var(--core); }
+.fig-bars { margin: 14px 0; padding: 12px 14px; background: var(--tint); border-radius: 10px; }
+.fig-bars__row { display: grid; grid-template-columns: 11em 1fr 6.5em; align-items: center; gap: 10px; margin: 5px 0; font-size: 13px; }
+.fig-bars__track { position: relative; height: 14px; background: #fff; border-radius: 7px; }
+.fig-bars__bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: var(--sub1); }
+.fig-bars__bar--before { background: var(--lamp-off); }
+.fig-bars__bar--after { background: var(--core); }
+.fig-bars__bar--bottleneck { background: var(--lamp-red); }
+.fig-bars__value { font: 700 13px/1 ui-monospace, "Consolas", "Menlo", monospace; text-align: right; }
+.fig-bars figcaption { margin-top: 6px; font-size: 12px; color: var(--steel); text-align: center; }
+.side__lesson { width: 100%; padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+@media (max-width: 600px) {
+  .lesson__title { font-size: 19px; }
+  .fig-bars__row { grid-template-columns: 7em 1fr 5em; gap: 6px; }
+}

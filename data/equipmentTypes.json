@@ -33,7 +33,7 @@
       "yield": 1.0,
       "powerKw": 0
     },
-    "description": "資材は買えるだけすぐに並ぶ（1 枚 100 円）"
+    "description": "資材は買えるだけすぐに並ぶ（1 枚 10 pt）"
   },
   "shippingDock": {
     "name": "納品口",
@@ -69,17 +69,17 @@
       "yield": 1.0,
       "powerKw": 0
     },
-    "description": "届いた製品はすぐに売れる（1 個 800 円）"
+    "description": "届いた製品はすぐに売れる（1 個 80 pt）"
   },
   "manualBench": {
     "name": "手作業台",
     "category": "manual",
-    "description": "人がそばにいる間だけ作業が進む。1 個ごとに人件費 150 円",
+    "description": "人がそばにいる間だけ作業が進む。1 個ごとに人件費 15 pt",
     "footprint": {
       "w": 2,
       "h": 2
     },
-    "price": 1000,
+    "price": 100,
     "processes": [
       "machining",
       "assembly"
@@ -112,7 +112,7 @@
       "yield": 1.0,
       "powerKw": 0
     },
-    "laborCostPerCycle": 150
+    "laborCostPerCycle": 15
   },
   "semiAutoMachine": {
     "name": "半自動加工機",
@@ -122,7 +122,7 @@
       "w": 2,
       "h": 2
     },
-    "price": 2000,
+    "price": 200,
     "processes": [
       "machining"
     ],
@@ -163,7 +163,7 @@
       "w": 3,
       "h": 2
     },
-    "price": 2500,
+    "price": 250,
     "processes": [
       "machining"
     ],
@@ -204,7 +204,7 @@
       "w": 3,
       "h": 2
     },
-    "price": 3500,
+    "price": 350,
     "processes": [
       "machining"
     ],
@@ -245,7 +245,7 @@
       "w": 3,
       "h": 2
     },
-    "price": 5000,
+    "price": 500,
     "processes": [
       "assembly"
     ],
@@ -286,7 +286,7 @@
       "w": 1,
       "h": 2
     },
-    "price": 500,
+    "price": 50,
     "processes": [
       "store"
     ],
@@ -323,7 +323,7 @@
     "name": "コンベア",
     "category": "conveyor",
     "description": "設備の出口と入口をつなぐ。1 マスに 1 個のる",
-    "pricePerCell": 50,
+    "pricePerCell": 5,
     "speedCellsPerSec": 1,
     "cellsPerItem": 1
   }

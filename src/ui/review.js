@@ -34,9 +34,9 @@ export function renderReview(sim, opts) {
     "table",
     { class: "breakdown" },
     el("tbody", {}, rows.map(([label, v]) =>
-      el("tr", {}, el("th", {}, label), el("td", { class: v < 0 ? "neg" : "" }, `${v < 0 ? "−" : ""}${yen(Math.abs(v))} 円`)),
+      el("tr", {}, el("th", {}, label), el("td", { class: v < 0 ? "neg" : "" }, `${v < 0 ? "−" : ""}${yen(Math.abs(v))} pt`)),
     )),
-    el("tfoot", {}, el("tr", {}, el("th", {}, budget ? "残した予算" : "最後の資金"), el("td", {}, `${yen(sim.money)} 円`))),
+    el("tfoot", {}, el("tr", {}, el("th", {}, budget ? "残した予算" : "最後の資金"), el("td", {}, `${yen(sim.money)} pt`))),
   );
 
   const content = el(
@@ -52,7 +52,7 @@ export function renderReview(sim, opts) {
       budget
         ? el("span", { class: "review__stat" }, el("small", {}, "達成した生産量"), `${Math.round(sim.measurement().ratePerHour)} 個/時`)
         : el("span", { class: "review__stat" }, el("small", {}, "かかった時間"), formatTime(t)),
-      el("span", { class: "review__stat" }, el("small", {}, budget ? "残した予算" : "このステージの利益"), `${yen(budget ? sim.money : sim.money - start)} 円`),
+      el("span", { class: "review__stat" }, el("small", {}, budget ? "残した予算" : "このステージの利益"), `${yen(budget ? sim.money : sim.money - start)} pt`),
       el("span", { class: "review__stat" }, el("small", {}, "買った設備"), `${sim.commands.filter((c) => c.type === "build").length} 台`),
       budget ? el("span", { class: "review__stat" }, el("small", {}, "届かなかった回数"), `${opts.fails ?? 0} 回`) : null,
     ),
@@ -128,7 +128,7 @@ function campaignSection(c) {
   }
   return el("div", { class: "campaign" },
     el("span", { class: "campaign__label" }, c.firstComplete ? "全ステージ制覇！ 総合スコア" : "総合スコア（各ステージの最高成績の合計）"),
-    el("span", { class: "campaign__value" }, `${yen(c.score)} 円`));
+    el("span", { class: "campaign__value" }, `${yen(c.score)} pt`));
 }
 
 function moneyChart(sim) {

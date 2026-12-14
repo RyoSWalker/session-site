@@ -259,7 +259,7 @@ export class LineView {
     const x = px(dock.eq.pos.x + dock.type.footprint.w / 2);
     const y = px(dock.eq.pos.y);
     // お題（予算だけ）では売上がないので、個数を出す
-    const label = this.sim.economy === "budget" ? `+${n}` : `+${price.toLocaleString("ja-JP")}円`;
+    const label = this.sim.economy === "budget" ? `+${n}` : `+${price.toLocaleString("ja-JP")} pt`;
     const t = svg("text", { class: "pop", x, y: y - 4, "text-anchor": "middle" }, label);
     this.layers.fx.append(t);
     dock.g.classList.remove("is-bounce");

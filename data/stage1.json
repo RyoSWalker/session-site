@@ -5,13 +5,13 @@
   "description": "故障もばらつきもない理想の工場。最初は自分の手だけが頼り。",
   "seed": 11,
   "dtSec": 0.1,
-  "startMoney": 2000,
+  "startMoney": 200,
   "floor": {
     "w": 18,
     "h": 9,
     "maxW": 30,
     "expandStep": 4,
-    "expandPrice": 2000
+    "expandPrice": 200
   },
   "essences": {
     "variability": false,

@@ -5,7 +5,7 @@
   "description": "自動機だけの見本のライン。眺めるだけで、終わりはない。",
   "seed": 1,
   "dtSec": 0.1,
-  "startMoney": 10000,
+  "startMoney": 1000,
   "floor": {
     "w": 22,
     "h": 6,

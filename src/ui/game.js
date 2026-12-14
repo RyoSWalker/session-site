@@ -72,7 +72,7 @@ export function createGame(root, defs, nav) {
     "section",
     { class: "dashboard", "aria-label": "指標" },
     meter("time", "経過時間"),
-    meter("money", stage.economy === "budget" ? "残りの予算" : "資金", "円"),
+    meter("money", stage.economy === "budget" ? "残りの予算" : "資金", "pt"),
     kpis.includes("throughput") ? meter("throughput", "スループット（直近2分）", "個/時") : null,
     kpis.includes("wip") ? meter("wip", "仕掛品", "個") : null,
     !stage.mission ? meter("delivered", "納品数", "個") : null,
@@ -212,7 +212,7 @@ export function createGame(root, defs, nav) {
         const q = eq ? sim.connectionQuote(tool.from, eq.id) : null;
         const path = eq ? view.previewPath(tool.from, eq) : null;
         view.overlay = { highlight: [tool.from, ...(eq ? [eq.id] : [])], path, pathValid: Boolean(q?.ok) };
-        const nextMsg = q ? (q.ok ? `長さ ${q.lengthCells} マス・${yen(q.price)} 円${sim.money < q.price ? "（資金が足りません）" : ""}` : q.reason) : toolHelp(tool);
+        const nextMsg = q ? (q.ok ? `長さ ${q.lengthCells} マス・${yen(q.price)} pt${sim.money < q.price ? "（資金が足りません）" : ""}` : q.reason) : toolHelp(tool);
         if (nextMsg !== message) {
           message = nextMsg;
           renderSide(false);
@@ -265,7 +265,7 @@ export function createGame(root, defs, nav) {
       const r = placeRect(tool.typeId, c);
       if (!confirmTap(`place:${r.x},${r.y}`, c)) return;
       const res = sim.command({ type: "build", typeId: tool.typeId, processId: tool.processId, x: r.x, y: r.y });
-      report(res, `設置しました（${yen(sim.defs.equipmentTypes[tool.typeId].price)} 円）。続けて置けます。${IS_TOUCH ? "やめるときは「選ぶのをやめる」。" : "右クリックで終了。"}`);
+      report(res, `設置しました（${yen(sim.defs.equipmentTypes[tool.typeId].price)} pt）。続けて置けます。${IS_TOUCH ? "やめるときは「選ぶのをやめる」。" : "右クリックで終了。"}`);
     } else if (tool.kind === "relocate") {
       if (!tool.eqId) {
         if (!eq) return;
@@ -285,11 +285,11 @@ export function createGame(root, defs, nav) {
       if (eq) {
         if (!confirmTap(`remove:${eq.id}`, c)) return;
         const refund = sim.typeOf(eq).price;
-        report(sim.command({ type: "remove", eqId: eq.id }), `撤去しました（${yen(refund)} 円を払い戻し）。`);
+        report(sim.command({ type: "remove", eqId: eq.id }), `撤去しました（${yen(refund)} pt を払い戻し）。`);
       } else {
         const cv = view.conveyorAt(c.x, c.y);
         if (cv && !confirmTap(`remove:${cv.id}`, c)) return;
-        if (cv) report(sim.command({ type: "remove", conveyorId: cv.id }), `コンベアを撤去しました（${yen(cv.price)} 円を払い戻し）。`);
+        if (cv) report(sim.command({ type: "remove", conveyorId: cv.id }), `コンベアを撤去しました（${yen(cv.price)} pt を払い戻し）。`);
       }
     } else if (tool.kind === "conveyor") {
       if (!tool.from) {
@@ -352,10 +352,10 @@ export function createGame(root, defs, nav) {
         { class: `palette__item ${active ? "is-active" : ""}`, type: "button", "data-price": t.price,
           onclick: () => setTool({ kind: "place", typeId: b.typeId, processId: b.processId }) },
         el("span", { class: "palette__name" }, equipmentLabel(defs, b.typeId, b.processId)),
-        el("span", { class: "palette__price" }, `${yen(t.price)} 円`),
+        el("span", { class: "palette__price" }, `${yen(t.price)} pt`),
         el("span", { class: "palette__spec" },
           [cycle ? `${+cycle.toFixed(1)}秒/個` : null, `${t.footprint.w}×${t.footprint.h}マス`,
-            t.needsOperator === "always" ? `人が必要・人件費${t.laborCostPerCycle ?? 0}円/個` : t.needsOperator === "load" ? "材料は手で" : t.category === "buffer" ? `最大${t.bufferSize.out}個` : "自動"]
+            t.needsOperator === "always" ? `人が必要・人件費 ${t.laborCostPerCycle ?? 0} pt/個` : t.needsOperator === "load" ? "材料は手で" : t.category === "buffer" ? `最大${t.bufferSize.out}個` : "自動"]
             .filter(Boolean).join("・")),
         t.description ? el("span", { class: "palette__desc" }, t.description) : null,
       );
@@ -372,12 +372,12 @@ export function createGame(root, defs, nav) {
       el("p", { class: "side__note" }, "建設中は時間が止まります。"),
       list,
       el("div", { class: "tools" },
-        stage.buildable.some((b) => b.typeId === "conveyor") ? toolBtn("conveyor", "コンベアでつなぐ", `${cvType.pricePerCell} 円/マス`) : null,
+        stage.buildable.some((b) => b.typeId === "conveyor") ? toolBtn("conveyor", "コンベアでつなぐ", `${cvType.pricePerCell} pt/マス`) : null,
         toolBtn("relocate", "移動", "無料"),
         toolBtn("remove", "撤去", "全額を返金"),
         canExpand
           ? el("button", { class: "tool", type: "button", onclick: () => report(sim.command({ type: "expand" }), `敷地を ${f.expandStep} マス広げました。`) },
-              el("span", {}, `敷地を広げる（+${f.expandStep}マス）`), el("small", {}, `${yen(f.expandPrice)} 円`))
+              el("span", {}, `敷地を広げる（+${f.expandStep}マス）`), el("small", {}, `${yen(f.expandPrice)} pt`))
           : null,
       ),
       sideDynamic.msg,

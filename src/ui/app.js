@@ -163,7 +163,7 @@ export async function startApp(root) {
     }
     return el("div", { class: "campaign" },
       el("span", { class: "campaign__label" }, "総合スコア（各ステージの最高成績の合計）"),
-      el("span", { class: "campaign__value" }, `${yen(c.score)} 円`),
+      el("span", { class: "campaign__value" }, `${yen(c.score)} pt`),
       el("span", { class: "muted" }, "少ない予算で解けたら、もっと伸ばせる。"));
   }
 

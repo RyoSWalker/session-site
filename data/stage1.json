@@ -13,6 +13,10 @@
     "expandStep": 4,
     "expandPrice": 200
   },
+  "processOverrides": {
+    "machining": { "baseTimeSec": 4 },
+    "assembly": { "baseTimeSec": 6 }
+  },
   "essences": {
     "variability": false,
     "breakdowns": false

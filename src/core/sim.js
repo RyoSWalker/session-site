@@ -16,7 +16,7 @@ const EPS = 1e-9;
 const HISTORY_EVERY_SEC = 5;
 const REFUND_RATE = 1; // 撤去は全額返す（気軽に試せるように）
 
-export const PLAYER_SPEED_CELLS_PER_SEC = 3;
+export const PLAYER_SPEED_CELLS_PER_SEC = 4;
 export const PLAYER_CAPACITY = 4;
 
 const sum = (obj) => Object.values(obj).reduce((a, b) => a + b, 0);
@@ -54,6 +54,14 @@ export class Simulation {
         const t = equipmentTypes[id];
         if (!t) throw new Error(`上書きする設備の種類がありません: ${id}`);
         Object.assign(t, { ...o, realism: { ...t.realism, ...o.realism } });
+      }
+    }
+    // お題ごとの工程時間の上書き（例：導入のステージだけテンポよく。設備の速さの比はそのまま）
+    if (stage.processOverrides) {
+      processes = structuredClone(processes);
+      for (const [id, o] of Object.entries(stage.processOverrides)) {
+        if (!processes[id]) throw new Error(`上書きする工程がありません: ${id}`);
+        Object.assign(processes[id], o);
       }
     }
     this.defs = { items, processes, equipmentTypes };

@@ -345,7 +345,8 @@ export function createGame(root, defs, nav) {
     for (const b of stage.buildable) {
       const t = sim.defs.equipmentTypes[b.typeId];
       if (t.category === "conveyor") continue;
-      const cycle = b.processId && defs.processes[b.processId].baseTimeSec ? defs.processes[b.processId].baseTimeSec / t.speed : null;
+      const proc = b.processId ? sim.defs.processes[b.processId] : null;
+      const cycle = proc?.baseTimeSec ? proc.baseTimeSec / t.speed : null;
       const active = tool?.kind === "place" && tool.typeId === b.typeId && tool.processId === b.processId;
       const btn = el(
         "button",

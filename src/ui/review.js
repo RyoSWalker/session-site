@@ -1,0 +1,148 @@
+// 振り返り画面：自分のラインのデータで、何が起きていたかを示す
+import { el, equipmentLabel, formatTime, yen } from "./format.js";
+import { svg } from "./svg.js";
+import { busiestEquipment, stateDurations } from "../core/kpi.js";
+import { STATE_VIEW } from "./signalTower.js";
+
+const STATE_ORDER = ["running", "starved", "blocked", "down", "setup", "idle"];
+
+/**
+ * @param {import("../core/sim.js").Simulation} sim
+ * @param {{ isBest: boolean, best: number|undefined, nextStage: object|null, onRetry: Function, onNext: Function, onSelect: Function }} opts
+ */
+export function renderReview(sim, opts) {
+  const c = sim.counters;
+  const t = sim.finishedAtSec ?? sim.timeSec;
+  const start = sim.stage.startMoney;
+
+  const rows = [
+    ["開始時の資金", start, ""],
+    ["通常の売上", c.revenue, "+"],
+    ["早期納品ボーナス", c.bonus, "+"],
+    ["資材費", -c.materialCost, "−"],
+    ["設備費（コンベアを含む）", -c.equipmentCost, "−"],
+    ["敷地の拡張", -c.expansionCost, "−"],
+    ["撤去・移動の払い戻し", c.refund, "+"],
+  ];
+  const table = el(
+    "table",
+    { class: "breakdown" },
+    el("tbody", {}, rows.map(([label, v]) =>
+      el("tr", {}, el("th", {}, label), el("td", { class: v < 0 ? "neg" : "" }, `${v < 0 ? "−" : ""}${yen(Math.abs(v))} 円`)),
+    )),
+    el("tfoot", {}, el("tr", {}, el("th", {}, "最終の資金（スコア）"), el("td", {}, `${yen(sim.money)} 円`))),
+  );
+
+  const content = el(
+    "div",
+    { class: "review__panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "review-title" },
+    el("h2", { id: "review-title", class: "review__title" }, "ステージクリア"),
+    el("p", { class: "review__lead" }, `${sim.stage.name} ・ ${c.delivered} 個を ${formatTime(t)} で納品`),
+    el(
+      "div",
+      { class: "review__score" },
+      el("span", { class: "review__score-label" }, "スコア（最終の資金）"),
+      el("span", { class: "review__score-value" }, `${yen(sim.money)}`, el("small", {}, " 円")),
+      opts.isBest ? el("span", { class: "review__best" }, "自己ベスト") : opts.best !== undefined ? el("span", { class: "review__prev" }, `自己ベスト ${yen(opts.best)} 円`) : null,
+    ),
+    el(
+      "div",
+      { class: "review__grid" },
+      el("section", {}, el("h3", {}, "お金の内訳"), table),
+      el("section", {}, el("h3", {}, "資金の推移"), moneyChart(sim)),
+    ),
+    el("section", {}, el("h3", {}, "設備ごとの時間の使い方"), stateBars(sim), stateLegend()),
+    el("section", { class: "review__insight" }, el("h3", {}, "何が起きていたか"), ...insights(sim)),
+    el(
+      "div",
+      { class: "review__actions" },
+      el("button", { class: "btn-primary", type: "button", onclick: opts.onRetry }, "もう一度"),
+      opts.nextStage ? el("button", { class: "btn-primary", type: "button", onclick: opts.onNext }, `次へ：${opts.nextStage.name}`) : null,
+      el("button", { class: "btn-secondary", type: "button", onclick: opts.onSelect }, "ステージ選択"),
+    ),
+  );
+  return el("div", { class: "review" }, content);
+}
+
+function moneyChart(sim) {
+  const W = 360;
+  const H = 150;
+  const pad = { l: 56, r: 8, t: 8, b: 22 };
+  const hist = sim.history;
+  const tMax = Math.max(1, hist.at(-1)?.t ?? 1);
+  const vals = hist.map((h) => h.money);
+  const vMin = Math.min(0, ...vals);
+  const vMax = Math.max(1, ...vals);
+  const x = (t) => pad.l + (t / tMax) * (W - pad.l - pad.r);
+  const y = (v) => pad.t + (1 - (v - vMin) / (vMax - vMin)) * (H - pad.t - pad.b);
+  const root = svg("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "資金の推移" });
+  for (const v of [vMin, (vMin + vMax) / 2, vMax]) {
+    root.append(svg("line", { class: "chart__grid", x1: pad.l, x2: W - pad.r, y1: y(v), y2: y(v) }));
+    root.append(svg("text", { class: "chart__label", x: pad.l - 6, y: y(v) + 4, "text-anchor": "end" }, yen(v)));
+  }
+  root.append(svg("text", { class: "chart__label", x: pad.l, y: H - 4 }, "0:00"));
+  root.append(svg("text", { class: "chart__label", x: W - pad.r, y: H - 4, "text-anchor": "end" }, formatTime(tMax)));
+  const d = hist.map((h, i) => `${i ? "L" : "M"}${x(h.t).toFixed(1)} ${y(h.money).toFixed(1)}`).join(" ");
+  root.append(svg("path", { class: "chart__line", d }));
+  return root;
+}
+
+function stateBars(sim) {
+  const d = stateDurations(sim.log.entries, sim.timeSec);
+  const wrap = el("div", { class: "state-bars" });
+  for (const eq of sim.equipment) {
+    const cat = sim.typeOf(eq).category;
+    if (cat === "source" || cat === "buffer") continue;
+    const byState = d[eq.id];
+    const total = Object.values(byState).reduce((a, b) => a + b, 0) || 1;
+    const bar = el("div", { class: "state-bar" });
+    for (const s of STATE_ORDER) {
+      const share = byState[s] / total;
+      if (share <= 0.001) continue;
+      const seg = el("span", { class: `seg seg--${s}`, title: `${STATE_VIEW[s].label} ${Math.round(share * 100)}%` });
+      seg.style.width = `${share * 100}%`;
+      if (share > 0.08) seg.textContent = `${Math.round(share * 100)}%`;
+      bar.append(seg);
+    }
+    wrap.append(el("div", { class: "state-row" }, el("span", { class: "state-row__name" }, `${equipmentLabel(sim.defs, eq.typeId, eq.processId)}`), bar));
+  }
+  return wrap;
+}
+
+function stateLegend() {
+  return el(
+    "div",
+    { class: "state-legend" },
+    ["running", "starved", "blocked", "down", "idle"].map((s) =>
+      el("span", {}, el("span", { class: `seg-swatch seg--${s}` }), `${STATE_VIEW[s].icon} ${STATE_VIEW[s].label}`),
+    ),
+  );
+}
+
+function insights(sim) {
+  const out = [];
+  const b = busiestEquipment(sim);
+  if (b) {
+    const name = equipmentLabel(sim.defs, b.eq.typeId, b.eq.processId);
+    out.push(el("p", {},
+      `一番長く動き続けていたのは「${name}」（稼働 ${Math.round(b.utilization * 100)}%）。`,
+      "ラインの生産量は、この一番忙しい工程の速さで決まっていました。その前の工程には「詰まり」が、後ろの工程には「材料待ち」が出ていたはずです。",
+    ));
+    out.push(el("p", { class: "term" }, el("strong", {}, "ボトルネック"), "：ライン全体の速さを決めている、一番遅い工程のこと。ほかの工程を速くしても、ここが変わらなければ生産量は増えません。"));
+  }
+  const ess = sim.essences;
+  if (ess.variability) {
+    const avgWip = sim.history.reduce((a, h) => a + h.wip, 0) / Math.max(1, sim.history.length);
+    out.push(el("p", {},
+      `工程時間のばらつきがあると、平均の能力が足りていても、前の工程が遅れた瞬間に後ろが待ち、後ろが遅れた瞬間に前が詰まります。平均の仕掛品数は ${avgWip.toFixed(1)} 個でした。`,
+    ));
+    out.push(el("p", { class: "term" }, el("strong", {}, "バッファ"), "：工程の間に置く仕掛品の置き場。ばらつきや故障の影響を吸収する代わりに、場所と仕掛品（お金）を使います。"));
+  }
+  if (ess.breakdowns) {
+    const d = stateDurations(sim.log.entries, sim.timeSec);
+    const down = Object.values(d).reduce((a, s) => a + s.down, 0);
+    out.push(el("p", {}, `設備が故障で止まっていた時間は合計 ${formatTime(down)} でした。止まっている間は、その設備の前後にも待ちと詰まりが広がります。`));
+    out.push(el("p", { class: "term" }, el("strong", {}, "稼働率"), "：設備が実際に動いていた時間の割合。故障を減らす・早く直すことが、そのまま生産量に響きます。"));
+  }
+  return out;
+}

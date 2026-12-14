@@ -1,34 +1,327 @@
 {
   "materialYard": {
-    "name": "資材置き場", "category": "source",
-    "footprint": { "w": 3, "h": 2 }, "price": 0,
-    "processes": ["supply"], "speed": 1, "needsOperator": false,
-    "ports": { "in": [], "out": [{ "x": 3, "y": 1 }] },
-    "bufferSize": { "in": 0, "out": 4 },
-    "realism": { "cycleCv": 0, "mtbfSec": null, "mttrSec": 0, "setupSec": 0, "yield": 1.0, "powerKw": 0 }
-  },
-  "machiningCell": {
-    "name": "加工セル", "category": "manual",
-    "footprint": { "w": 3, "h": 2 }, "price": 20000,
-    "processes": ["machining"], "speed": 1, "needsOperator": false,
-    "ports": { "in": [{ "x": 0, "y": 1 }], "out": [{ "x": 3, "y": 1 }] },
-    "bufferSize": { "in": 4, "out": 4 },
-    "realism": { "cycleCv": 0, "mtbfSec": null, "mttrSec": 0, "setupSec": 0, "yield": 1.0, "powerKw": 0 }
-  },
-  "assemblyCell": {
-    "name": "組立セル", "category": "manual",
-    "footprint": { "w": 3, "h": 2 }, "price": 20000,
-    "processes": ["assembly"], "speed": 1, "needsOperator": false,
-    "ports": { "in": [{ "x": 0, "y": 1 }], "out": [{ "x": 3, "y": 1 }] },
-    "bufferSize": { "in": 4, "out": 4 },
-    "realism": { "cycleCv": 0, "mtbfSec": null, "mttrSec": 0, "setupSec": 0, "yield": 1.0, "powerKw": 0 }
+    "name": "資材置き場",
+    "category": "source",
+    "footprint": {
+      "w": 2,
+      "h": 2
+    },
+    "price": 0,
+    "processes": [
+      "supply"
+    ],
+    "speed": 1,
+    "needsOperator": false,
+    "ports": {
+      "in": [],
+      "out": [
+        {
+          "x": 2,
+          "y": 1
+        }
+      ]
+    },
+    "bufferSize": {
+      "in": 0,
+      "out": 8
+    },
+    "realism": {
+      "cycleCv": 0,
+      "mtbfSec": null,
+      "mttrSec": 0,
+      "setupSec": 0,
+      "yield": 1.0,
+      "powerKw": 0
+    }
   },
   "shippingDock": {
-    "name": "納品口", "category": "sink",
-    "footprint": { "w": 3, "h": 2 }, "price": 0,
-    "processes": ["delivery"], "speed": 1, "needsOperator": false,
-    "ports": { "in": [{ "x": 0, "y": 1 }], "out": [] },
-    "bufferSize": { "in": 4, "out": 0 },
-    "realism": { "cycleCv": 0, "mtbfSec": null, "mttrSec": 0, "setupSec": 0, "yield": 1.0, "powerKw": 0 }
+    "name": "納品口",
+    "category": "sink",
+    "footprint": {
+      "w": 2,
+      "h": 2
+    },
+    "price": 0,
+    "processes": [
+      "delivery"
+    ],
+    "speed": 1,
+    "needsOperator": false,
+    "ports": {
+      "in": [
+        {
+          "x": 0,
+          "y": 1
+        }
+      ],
+      "out": []
+    },
+    "bufferSize": {
+      "in": 8,
+      "out": 0
+    },
+    "realism": {
+      "cycleCv": 0,
+      "mtbfSec": null,
+      "mttrSec": 0,
+      "setupSec": 0,
+      "yield": 1.0,
+      "powerKw": 0
+    }
+  },
+  "manualBench": {
+    "name": "手作業台",
+    "category": "manual",
+    "description": "人がそばにいる間だけ作業が進む",
+    "footprint": {
+      "w": 2,
+      "h": 2
+    },
+    "price": 2000,
+    "processes": [
+      "machining",
+      "assembly"
+    ],
+    "speed": 1,
+    "needsOperator": "always",
+    "ports": {
+      "in": [
+        {
+          "x": 0,
+          "y": 1
+        }
+      ],
+      "out": [
+        {
+          "x": 2,
+          "y": 1
+        }
+      ]
+    },
+    "bufferSize": {
+      "in": 4,
+      "out": 4
+    },
+    "realism": {
+      "cycleCv": 0.3,
+      "mtbfSec": null,
+      "mttrSec": 0,
+      "setupSec": 0,
+      "yield": 1.0,
+      "powerKw": 0
+    }
+  },
+  "semiAutoMachine": {
+    "name": "半自動加工機",
+    "category": "semi",
+    "description": "材料は人が入れる（コンベアからは受け取れない）。加工は自動",
+    "footprint": {
+      "w": 2,
+      "h": 2
+    },
+    "price": 3500,
+    "processes": [
+      "machining"
+    ],
+    "speed": 1.25,
+    "needsOperator": "load",
+    "ports": {
+      "in": [
+        {
+          "x": 0,
+          "y": 1
+        }
+      ],
+      "out": [
+        {
+          "x": 2,
+          "y": 1
+        }
+      ]
+    },
+    "bufferSize": {
+      "in": 8,
+      "out": 4
+    },
+    "realism": {
+      "cycleCv": 0.15,
+      "mtbfSec": 600,
+      "mttrSec": 20,
+      "setupSec": 0,
+      "yield": 1.0,
+      "powerKw": 1.5
+    }
+  },
+  "generalMachine": {
+    "name": "汎用加工機",
+    "category": "auto",
+    "description": "安いが遅め。入口と出口の置き場が小さい",
+    "footprint": {
+      "w": 3,
+      "h": 2
+    },
+    "price": 4000,
+    "processes": [
+      "machining"
+    ],
+    "speed": 1.05,
+    "needsOperator": false,
+    "ports": {
+      "in": [
+        {
+          "x": 0,
+          "y": 1
+        }
+      ],
+      "out": [
+        {
+          "x": 3,
+          "y": 1
+        }
+      ]
+    },
+    "bufferSize": {
+      "in": 1,
+      "out": 1
+    },
+    "realism": {
+      "cycleCv": 0.5,
+      "mtbfSec": 400,
+      "mttrSec": 25,
+      "setupSec": 0,
+      "yield": 1.0,
+      "powerKw": 3
+    }
+  },
+  "autoMachine": {
+    "name": "自動加工機",
+    "category": "auto",
+    "description": "速い加工機",
+    "footprint": {
+      "w": 3,
+      "h": 2
+    },
+    "price": 6000,
+    "processes": [
+      "machining"
+    ],
+    "speed": 2,
+    "needsOperator": false,
+    "ports": {
+      "in": [
+        {
+          "x": 0,
+          "y": 1
+        }
+      ],
+      "out": [
+        {
+          "x": 3,
+          "y": 1
+        }
+      ]
+    },
+    "bufferSize": {
+      "in": 4,
+      "out": 4
+    },
+    "realism": {
+      "cycleCv": 0.1,
+      "mtbfSec": 300,
+      "mttrSec": 30,
+      "setupSec": 0,
+      "yield": 1.0,
+      "powerKw": 5
+    }
+  },
+  "autoAssembler": {
+    "name": "自動組立機",
+    "category": "auto",
+    "description": "組立を自動で行う",
+    "footprint": {
+      "w": 3,
+      "h": 2
+    },
+    "price": 8000,
+    "processes": [
+      "assembly"
+    ],
+    "speed": 1.5,
+    "needsOperator": false,
+    "ports": {
+      "in": [
+        {
+          "x": 0,
+          "y": 1
+        }
+      ],
+      "out": [
+        {
+          "x": 3,
+          "y": 1
+        }
+      ]
+    },
+    "bufferSize": {
+      "in": 1,
+      "out": 2
+    },
+    "realism": {
+      "cycleCv": 0.45,
+      "mtbfSec": 300,
+      "mttrSec": 30,
+      "setupSec": 0,
+      "yield": 1.0,
+      "powerKw": 4
+    }
+  },
+  "bufferRack": {
+    "name": "バッファ棚",
+    "category": "buffer",
+    "description": "工程の間に仕掛品をためておく",
+    "footprint": {
+      "w": 1,
+      "h": 2
+    },
+    "price": 1000,
+    "processes": [
+      "store"
+    ],
+    "speed": 1,
+    "needsOperator": false,
+    "ports": {
+      "in": [
+        {
+          "x": 0,
+          "y": 1
+        }
+      ],
+      "out": [
+        {
+          "x": 1,
+          "y": 1
+        }
+      ]
+    },
+    "bufferSize": {
+      "in": 1,
+      "out": 12
+    },
+    "realism": {
+      "cycleCv": 0,
+      "mtbfSec": null,
+      "mttrSec": 0,
+      "setupSec": 0,
+      "yield": 1.0,
+      "powerKw": 0
+    }
+  },
+  "conveyor": {
+    "name": "コンベア",
+    "category": "conveyor",
+    "description": "設備の出口と入口をつなぐ。1 マスに 1 個のる",
+    "pricePerCell": 150,
+    "speedCellsPerSec": 1,
+    "cellsPerItem": 1
   }
 }

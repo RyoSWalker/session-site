@@ -1,0 +1,146 @@
+{
+  "id": "stage3",
+  "name": "止まる設備",
+  "level": 2,
+  "description": "設備が故障で止まるようになった。止まった設備は、そばに行って直す必要がある。",
+  "goalText": "アクチュエータを 200 個納品しよう",
+  "seed": 33,
+  "dtSec": 0.1,
+  "startMoney": 12000,
+  "floor": {
+    "w": 24,
+    "h": 9,
+    "maxW": 32,
+    "expandStep": 4,
+    "expandPrice": 4000
+  },
+  "essences": {
+    "variability": true,
+    "breakdowns": true
+  },
+  "kpis": [
+    "throughput",
+    "money",
+    "wip",
+    "utilization"
+  ],
+  "mission": {
+    "deliverTarget": 200,
+    "bonusPerUnit": 300,
+    "bonusWindowSec": 3000
+  },
+  "player": {
+    "x": 10,
+    "y": 7
+  },
+  "tutorial": false,
+  "buildable": [
+    {
+      "typeId": "manualBench",
+      "processId": "machining"
+    },
+    {
+      "typeId": "manualBench",
+      "processId": "assembly"
+    },
+    {
+      "typeId": "semiAutoMachine",
+      "processId": "machining"
+    },
+    {
+      "typeId": "generalMachine",
+      "processId": "machining"
+    },
+    {
+      "typeId": "autoMachine",
+      "processId": "machining"
+    },
+    {
+      "typeId": "autoAssembler",
+      "processId": "assembly"
+    },
+    {
+      "typeId": "bufferRack",
+      "processId": "store"
+    },
+    {
+      "typeId": "conveyor"
+    }
+  ],
+  "equipment": [
+    {
+      "id": "eq-01",
+      "typeId": "materialYard",
+      "processId": "supply",
+      "pos": {
+        "x": 0,
+        "y": 3
+      },
+      "rotation": 0,
+      "fixed": true
+    },
+    {
+      "id": "eq-02",
+      "typeId": "autoMachine",
+      "processId": "machining",
+      "pos": {
+        "x": 4,
+        "y": 3
+      },
+      "rotation": 0
+    },
+    {
+      "id": "eq-03",
+      "typeId": "autoAssembler",
+      "processId": "assembly",
+      "pos": {
+        "x": 10,
+        "y": 3
+      },
+      "rotation": 0
+    },
+    {
+      "id": "eq-04",
+      "typeId": "shippingDock",
+      "processId": "delivery",
+      "pos": {
+        "x": 22,
+        "y": 3
+      },
+      "rotation": 0,
+      "fixed": true
+    }
+  ],
+  "connections": [
+    {
+      "from": {
+        "eq": "eq-01",
+        "port": 0
+      },
+      "to": {
+        "eq": "eq-02",
+        "port": 0
+      }
+    },
+    {
+      "from": {
+        "eq": "eq-02",
+        "port": 0
+      },
+      "to": {
+        "eq": "eq-03",
+        "port": 0
+      }
+    },
+    {
+      "from": {
+        "eq": "eq-03",
+        "port": 0
+      },
+      "to": {
+        "eq": "eq-04",
+        "port": 0
+      }
+    }
+  ]
+}

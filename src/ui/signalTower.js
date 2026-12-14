@@ -12,25 +12,23 @@ export const STATE_VIEW = {
 };
 
 const ORDER = ["red", "yellow", "green"];
-const R = 9; // ランプの半径
-const GAP = 2;
 
 export class SignalTower {
   /**
    * @param {SVGElement} parent
    * @param {number} x タワーの中心 x
-   * @param {number} baseY タワーの根元 y（設備の上端）
+   * @param {number} top 一番上のランプの上端 y
+   * @param {number} r ランプの半径
    */
-  constructor(parent, x, baseY) {
+  constructor(parent, x, top, r = 9) {
     const g = svg("g", { class: "tower" });
-    const stackH = ORDER.length * (R * 2 + GAP);
-    const poleH = 14;
-    const top = baseY - poleH - stackH;
-    g.append(svg("rect", { class: "tower__pole", x: x - 2.5, y: baseY - poleH, width: 5, height: poleH }));
+    const gap = Math.max(1, r * 0.25);
+    const stackH = ORDER.length * (r * 2 + gap);
+    g.append(svg("rect", { class: "tower__case", x: x - r - 2, y: top - 2, width: r * 2 + 4, height: stackH + 2, rx: r + 2 }));
     this.lamps = {};
     ORDER.forEach((color, i) => {
-      const cy = top + R + i * (R * 2 + GAP);
-      const lamp = svg("circle", { class: `tower__lamp lamp--${color}`, cx: x, cy, r: R });
+      const cy = top + r + i * (r * 2 + gap);
+      const lamp = svg("circle", { class: `tower__lamp lamp--${color}`, cx: x, cy, r });
       g.append(lamp);
       this.lamps[color] = lamp;
     });

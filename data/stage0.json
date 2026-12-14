@@ -1,19 +1,106 @@
 {
   "id": "stage0",
-  "name": "最小のライン",
+  "name": "見本：最小のライン",
+  "level": 0,
+  "description": "自動機だけの見本のライン。眺めるだけで、終わりはない。",
   "seed": 1,
   "dtSec": 0.1,
   "startMoney": 10000,
-  "floor": { "w": 24, "h": 6 },
+  "floor": {
+    "w": 22,
+    "h": 6,
+    "maxW": 22,
+    "expandStep": 0,
+    "expandPrice": 0
+  },
+  "essences": {
+    "variability": false,
+    "breakdowns": false
+  },
+  "kpis": [
+    "throughput",
+    "money",
+    "wip",
+    "utilization"
+  ],
+  "mission": null,
+  "player": null,
+  "tutorial": false,
+  "buildable": [],
   "equipment": [
-    { "id": "eq-01", "typeId": "materialYard",  "processId": "supply",    "pos": { "x": 0,  "y": 2 }, "rotation": 0 },
-    { "id": "eq-02", "typeId": "machiningCell", "processId": "machining", "pos": { "x": 7,  "y": 2 }, "rotation": 0 },
-    { "id": "eq-03", "typeId": "assemblyCell",  "processId": "assembly",  "pos": { "x": 14, "y": 2 }, "rotation": 0 },
-    { "id": "eq-04", "typeId": "shippingDock",  "processId": "delivery",  "pos": { "x": 21, "y": 2 }, "rotation": 0 }
+    {
+      "id": "eq-01",
+      "typeId": "materialYard",
+      "processId": "supply",
+      "pos": {
+        "x": 0,
+        "y": 2
+      },
+      "rotation": 0,
+      "fixed": true
+    },
+    {
+      "id": "eq-02",
+      "typeId": "autoMachine",
+      "processId": "machining",
+      "pos": {
+        "x": 5,
+        "y": 2
+      },
+      "rotation": 0
+    },
+    {
+      "id": "eq-03",
+      "typeId": "autoAssembler",
+      "processId": "assembly",
+      "pos": {
+        "x": 11,
+        "y": 2
+      },
+      "rotation": 0
+    },
+    {
+      "id": "eq-04",
+      "typeId": "shippingDock",
+      "processId": "delivery",
+      "pos": {
+        "x": 19,
+        "y": 2
+      },
+      "rotation": 0,
+      "fixed": true
+    }
   ],
   "connections": [
-    { "from": { "eq": "eq-01", "port": 0 }, "to": { "eq": "eq-02", "port": 0 }, "lengthCells": 4, "speedCellsPerSec": 1, "capacity": 4 },
-    { "from": { "eq": "eq-02", "port": 0 }, "to": { "eq": "eq-03", "port": 0 }, "lengthCells": 4, "speedCellsPerSec": 1, "capacity": 4 },
-    { "from": { "eq": "eq-03", "port": 0 }, "to": { "eq": "eq-04", "port": 0 }, "lengthCells": 4, "speedCellsPerSec": 1, "capacity": 4 }
+    {
+      "from": {
+        "eq": "eq-01",
+        "port": 0
+      },
+      "to": {
+        "eq": "eq-02",
+        "port": 0
+      }
+    },
+    {
+      "from": {
+        "eq": "eq-02",
+        "port": 0
+      },
+      "to": {
+        "eq": "eq-03",
+        "port": 0
+      }
+    },
+    {
+      "from": {
+        "eq": "eq-03",
+        "port": 0
+      },
+      "to": {
+        "eq": "eq-04",
+        "port": 0
+      }
+    }
   ]
 }

@@ -1,0 +1,113 @@
+{
+  "id": "stage1",
+  "name": "はじめての納品",
+  "level": 0,
+  "description": "故障もばらつきもない理想の工場。最初は自分の手だけが頼り。",
+  "goalText": "アクチュエータを 100 個納品しよう",
+  "seed": 11,
+  "dtSec": 0.1,
+  "startMoney": 3000,
+  "floor": {
+    "w": 18,
+    "h": 9,
+    "maxW": 30,
+    "expandStep": 4,
+    "expandPrice": 4000
+  },
+  "essences": {
+    "variability": false,
+    "breakdowns": false
+  },
+  "kpis": [
+    "throughput",
+    "money"
+  ],
+  "mission": {
+    "deliverTarget": 100,
+    "bonusPerUnit": 800,
+    "bonusWindowSec": 2400
+  },
+  "player": {
+    "x": 3,
+    "y": 6
+  },
+  "tutorial": true,
+  "buildable": [
+    {
+      "typeId": "manualBench",
+      "processId": "machining"
+    },
+    {
+      "typeId": "manualBench",
+      "processId": "assembly"
+    },
+    {
+      "typeId": "semiAutoMachine",
+      "processId": "machining"
+    },
+    {
+      "typeId": "generalMachine",
+      "processId": "machining"
+    },
+    {
+      "typeId": "autoMachine",
+      "processId": "machining"
+    },
+    {
+      "typeId": "autoAssembler",
+      "processId": "assembly"
+    },
+    {
+      "typeId": "bufferRack",
+      "processId": "store"
+    },
+    {
+      "typeId": "conveyor"
+    }
+  ],
+  "equipment": [
+    {
+      "id": "eq-01",
+      "typeId": "materialYard",
+      "processId": "supply",
+      "pos": {
+        "x": 0,
+        "y": 3
+      },
+      "rotation": 0,
+      "fixed": true
+    },
+    {
+      "id": "eq-02",
+      "typeId": "manualBench",
+      "processId": "machining",
+      "pos": {
+        "x": 5,
+        "y": 3
+      },
+      "rotation": 0
+    },
+    {
+      "id": "eq-03",
+      "typeId": "manualBench",
+      "processId": "assembly",
+      "pos": {
+        "x": 10,
+        "y": 3
+      },
+      "rotation": 0
+    },
+    {
+      "id": "eq-04",
+      "typeId": "shippingDock",
+      "processId": "delivery",
+      "pos": {
+        "x": 16,
+        "y": 3
+      },
+      "rotation": 0,
+      "fixed": true
+    }
+  ],
+  "connections": []
+}

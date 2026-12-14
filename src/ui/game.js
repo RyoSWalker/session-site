@@ -4,7 +4,7 @@ import { recentThroughputPerHour } from "../core/kpi.js";
 import { LineView } from "./lineView.js";
 import { STATE_VIEW } from "./signalTower.js";
 import { el, equipmentLabel, formatTime, yen } from "./format.js";
-import { hintFor, markCleared } from "./hints.js";
+import { campaignScore, hintFor, markCleared } from "./hints.js";
 import { renderReview } from "./review.js";
 
 const SPEEDS = [1, 4, 16, 32];
@@ -16,7 +16,7 @@ const ACTIVITY = { walking: "歩いている", working: "設備のそばにい�
 /**
  * @param {HTMLElement} root
  * @param {object} defs { items, processes, equipmentTypes, stage }
- * @param {{ toSelect: Function, toStage: (id: string) => void, nextStageOf: (id: string) => object|null }} nav
+ * @param {{ toSelect: Function, toStage: (id: string) => void, nextStageOf: (id: string) => object|null, missionStageIds: string[] }} nav
  * @returns {{ destroy: Function }}
  */
 export function createGame(root, defs, nav) {
@@ -51,6 +51,7 @@ export function createGame(root, defs, nav) {
     stage.buildable?.length ? buildBtn : null,
   );
   const hintBar = el("div", { class: "hint", role: "status", "aria-live": "polite" });
+  const toast = el("div", { class: "toast", role: "status", "aria-live": "polite" });
 
   const meters = {};
   const meter = (key, label, unit) => {
@@ -80,7 +81,7 @@ export function createGame(root, defs, nav) {
       return el("span", { class: "legend__item" }, dot, `${v.icon} ${key === "idle" ? "停止・人待ち" : v.label}`);
     }));
   const modalHost = el("div");
-  const screen = el("div", { class: "game" }, header, hintBar, dashboard, main, legend, modalHost);
+  const screen = el("div", { class: "game" }, header, hintBar, dashboard, main, legend, toast, modalHost);
   root.replaceChildren(screen);
 
   // ---------- 状態の切り替え ----------
@@ -317,7 +318,7 @@ export function createGame(root, defs, nav) {
         el("span", { class: "palette__price" }, `${yen(t.price)} 円`),
         el("span", { class: "palette__spec" },
           [cycle ? `${+cycle.toFixed(1)}秒/個` : null, `${t.footprint.w}×${t.footprint.h}マス`,
-            t.needsOperator === "always" ? "人が必要" : t.needsOperator === "load" ? "材料は手で" : t.category === "buffer" ? `最大${t.bufferSize.out}個` : "自動"]
+            t.needsOperator === "always" ? `人が必要・人件費${t.laborCostPerCycle ?? 0}円/個` : t.needsOperator === "load" ? "材料は手で" : t.category === "buffer" ? `最大${t.bufferSize.out}個` : "自動"]
             .filter(Boolean).join("・")),
         t.description ? el("span", { class: "palette__desc" }, t.description) : null,
       );
@@ -407,10 +408,15 @@ export function createGame(root, defs, nav) {
     if (meters.throughput) meters.throughput.textContent = recentThroughputPerHour(sim.history, t, sim.counters.delivered).toFixed(0);
     if (meters.wip) meters.wip.textContent = String(sim.wipCount());
     if (meters.delivered) meters.delivered.textContent = String(sim.counters.delivered);
-    if (stage.mission) {
-      const target = stage.mission.deliverTarget;
-      missionText.textContent = `納品 ${sim.counters.delivered} / ${target}`;
-      missionBar.style.width = `${Math.min(1, sim.counters.delivered / target) * 100}%`;
+    const order = sim.orderProgress();
+    if (order) {
+      const label = order.count > 1 ? `注文 ${order.index + 1}/${order.count}：` : "納品 ";
+      missionText.textContent = `${label}${order.done} / ${order.size} 個`;
+      missionBar.style.width = `${Math.min(1, order.done / order.size) * 100}%`;
+      if (ui.orderIndex !== undefined && order.index > ui.orderIndex) {
+        showToast(`注文 ${order.index} を納品しました！ 次の注文は ${order.size} 個`);
+      }
+      ui.orderIndex = order.index;
     }
     if (sim.counters.delivered !== ui.lastDelivered) {
       ui.lastDelivered = sim.counters.delivered;
@@ -423,6 +429,16 @@ export function createGame(root, defs, nav) {
       lastHint = hint;
     }
     updateSide();
+  }
+
+  let toastTimer = null;
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.remove("is-shown");
+    void toast.offsetWidth;
+    toast.classList.add("is-shown");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("is-shown"), 4000);
   }
 
   // ---------- はじめの説明と振り返り ----------
@@ -449,10 +465,13 @@ export function createGame(root, defs, nav) {
     paused = true;
     if (buildMode) setBuild(false);
     syncControls();
-    markCleared(stage.id, sim.finishedAtSec);
+    const before = campaignScore(nav.missionStageIds);
+    markCleared(stage.id, sim.finishedAtSec, sim.money - stage.startMoney);
+    const after = campaignScore(nav.missionStageIds);
     const next = nav.nextStageOf(stage.id);
     modalHost.replaceChildren(renderReview(sim, {
       nextStage: next,
+      campaign: { ...after, firstComplete: before.score === null && after.score !== null },
       onRetry: () => {
         newSim();
         showIntro();

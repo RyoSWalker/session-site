@@ -33,8 +33,9 @@ export function hintFor(sim, ui) {
     return "資材置き場をクリックして、板材を取りに行こう。";
   }
 
-  if (sim.stage.tutorial && delivered >= 3 && !ui.buildOpened) {
-    return "自分の手だけでは追いつかない？「建設」から設備を買うと、ラインが自分の手を離れて動き出す。";
+  const order = sim.orderProgress();
+  if (sim.stage.tutorial && order && order.index >= 1 && !ui.buildOpened) {
+    return "注文が増えてきた。手で運ぶのは大変？「建設」から設備を買うと、ラインが自分の手を離れて動き出す。";
   }
 
   // 長く納品が止まっているとき
@@ -56,12 +57,31 @@ export function loadProgress() {
   }
 }
 
-/** クリアしたことを記録する（スコアは持たない） */
-export function markCleared(stageId, timeSec) {
+/**
+ * クリアしたことと、そのときの利益を記録する。
+ * 利益はステージごとの最高を残す（全ステージをクリアしたときの総合スコアに使う）
+ */
+export function markCleared(stageId, timeSec, profit) {
   const all = loadProgress();
   const prev = all[stageId];
-  all[stageId] = { cleared: true, clears: (prev?.clears ?? 0) + 1, lastTimeSec: timeSec };
+  all[stageId] = {
+    cleared: true,
+    clears: (prev?.clears ?? 0) + 1,
+    lastTimeSec: timeSec,
+    bestProfit: Math.max(profit, prev?.bestProfit ?? -Infinity),
+  };
   try {
     localStorage.setItem(PROGRESS_KEY, JSON.stringify(all));
   } catch {}
+}
+
+/**
+ * 総合スコア：すべてのミッションをクリアしたら、各ステージの最高利益の合計。
+ * まだなら null と、残りのステージ数
+ */
+export function campaignScore(missionStageIds) {
+  const all = loadProgress();
+  const left = missionStageIds.filter((id) => !all[id]?.cleared);
+  if (left.length) return { score: null, left: left.length };
+  return { score: missionStageIds.reduce((a, id) => a + (all[id].bestProfit ?? 0), 0), left: 0 };
 }

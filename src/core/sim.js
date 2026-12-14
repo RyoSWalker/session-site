@@ -60,6 +60,7 @@ export class Simulation {
       delivered: 0,
       revenue: 0, // 通常の売上
       materialCost: 0,
+      laborCost: 0, // 手作業の人件費
       equipmentCost: 0,
       expansionCost: 0,
       refund: 0, // 撤去の払い戻し
@@ -104,6 +105,35 @@ export class Simulation {
 
   get finished() {
     return this.finishedAtSec !== null;
+  }
+
+  /** 注文の一覧（個数）。ミッションがなければ空 */
+  get orders() {
+    const m = this.stage.mission;
+    if (!m) return [];
+    return m.orders ?? [m.deliverTarget];
+  }
+
+  /** 納品の目標数（すべての注文の合計） */
+  get deliverTarget() {
+    return this.orders.reduce((a, b) => a + b, 0);
+  }
+
+  /**
+   * いまの注文の進み具合
+   * @returns {{ index: number, count: number, size: number, done: number } | null}
+   */
+  orderProgress() {
+    const orders = this.orders;
+    if (!orders.length) return null;
+    let rest = this.counters.delivered;
+    for (let i = 0; i < orders.length; i++) {
+      if (rest < orders[i] || i === orders.length - 1) {
+        return { index: i, count: orders.length, size: orders[i], done: Math.min(rest, orders[i]) };
+      }
+      rest -= orders[i];
+    }
+    return null;
   }
 
   typeOf(eq) {
@@ -598,6 +628,12 @@ export class Simulation {
       const outputs = proc.outputs;
       if (sum(eq.outBuffer) + sum(outputs) <= type.bufferSize.out) {
         addTo(eq.outBuffer, outputs);
+        // 手作業は 1 個ごとに人件費がかかる（設備は物量が増えるほど元が取れる）
+        const labor = type.laborCostPerCycle ?? 0;
+        if (labor) {
+          this.money -= labor;
+          this.counters.laborCost += labor;
+        }
         eq.wip = {};
         eq.holding = false;
         eq.progressSec = 0;
@@ -636,7 +672,7 @@ export class Simulation {
       this.counters.revenue += price;
       this.counters.delivered += n;
     }
-    if (mission && this.finishedAtSec === null && this.counters.delivered >= mission.deliverTarget) {
+    if (mission && this.finishedAtSec === null && this.counters.delivered >= this.deliverTarget) {
       this.finishedAtSec = t;
       this.#sampleHistory();
     }

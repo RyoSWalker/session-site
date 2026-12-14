@@ -1,7 +1,7 @@
 // 本体：データを読み込み、ステージ選択とゲーム画面を切り替える
 import { createGame } from "./game.js";
-import { el, formatTime } from "./format.js";
-import { loadProgress } from "./hints.js";
+import { el, formatTime, yen } from "./format.js";
+import { campaignScore, loadProgress } from "./hints.js";
 
 const PALETTE_KEY = "session.palette";
 
@@ -51,6 +51,7 @@ export async function startApp(root) {
       game?.destroy();
       game = createGame(host, { items, processes, equipmentTypes, stage: structuredClone(byId.get(id)) }, nav);
     },
+    missionStageIds: stages.filter((s) => s.mission).map((s) => s.id),
     nextStageOf(id) {
       const playable = stages.filter((s) => s.mission);
       const i = playable.findIndex((s) => s.id === id);
@@ -81,8 +82,21 @@ export async function startApp(root) {
         el("main", { class: "select-main" },
           el("h2", { class: "select-title" }, "ステージを選ぶ"),
           el("p", { class: "muted" }, "理想の工場から、現実の工場へ。ステージが進むごとに、現実の要素が 1 つずつ加わります。"),
+          campaignBanner(),
           el("div", { class: "stage-grid" }, cards))));
     initPalette(palette);
+  }
+
+  function campaignBanner() {
+    const c = campaignScore(nav.missionStageIds);
+    if (c.score === null) {
+      return el("p", { class: "campaign campaign--todo" },
+        `すべてのステージをクリアすると、各ステージの利益の合計が「総合スコア」になります（あと ${c.left} ステージ）。`);
+    }
+    return el("div", { class: "campaign" },
+      el("span", { class: "campaign__label" }, "総合スコア（各ステージの最高利益の合計）"),
+      el("span", { class: "campaign__value" }, `${yen(c.score)} 円`),
+      el("span", { class: "muted" }, "設備への投資を見直すと、もっと伸ばせるかも。"));
   }
 
   showSelect();

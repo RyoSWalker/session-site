@@ -74,7 +74,7 @@
   "manualBench": {
     "name": "手作業台",
     "category": "manual",
-    "description": "人がそばにいる間だけ作業が進む",
+    "description": "人がそばにいる間だけ作業が進む。1 個ごとに人件費 150 円",
     "footprint": {
       "w": 2,
       "h": 2
@@ -111,7 +111,8 @@
       "setupSec": 0,
       "yield": 1.0,
       "powerKw": 0
-    }
+    },
+    "laborCostPerCycle": 150
   },
   "semiAutoMachine": {
     "name": "半自動加工機",

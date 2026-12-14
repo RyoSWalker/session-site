@@ -3,7 +3,7 @@
   "name": "はじめての納品",
   "level": 0,
   "description": "故障もばらつきもない理想の工場。最初は自分の手だけが頼り。",
-  "goalText": "アクチュエータを 30 個納品しよう",
+  "goalText": "注文を順にこなそう：10 個 → 30 個 → 80 個",
   "seed": 11,
   "dtSec": 0.1,
   "startMoney": 2000,
@@ -23,7 +23,11 @@
     "money"
   ],
   "mission": {
-    "deliverTarget": 30
+    "orders": [
+      10,
+      30,
+      80
+    ]
   },
   "player": {
     "x": 3,

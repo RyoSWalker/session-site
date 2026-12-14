@@ -8,7 +8,7 @@ const STATE_ORDER = ["running", "starved", "blocked", "down", "setup", "idle"];
 
 /**
  * @param {import("../core/sim.js").Simulation} sim
- * @param {{ nextStage: object|null, onRetry: Function, onNext: Function, onSelect: Function }} opts
+ * @param {{ nextStage: object|null, campaign: {score: number|null, left: number, firstComplete: boolean}, onRetry: Function, onNext: Function, onSelect: Function }} opts
  */
 export function renderReview(sim, opts) {
   const c = sim.counters;
@@ -19,6 +19,7 @@ export function renderReview(sim, opts) {
     ["開始時の資金", start, ""],
     ["通常の売上", c.revenue, "+"],
     ["資材費", -c.materialCost, "−"],
+    ["人件費（手作業）", -c.laborCost, "−"],
     ["設備費（コンベアを含む）", -c.equipmentCost, "−"],
     ["敷地の拡張", -c.expansionCost, "−"],
     ["撤去・移動の払い戻し", c.refund, "+"],
@@ -37,11 +38,12 @@ export function renderReview(sim, opts) {
     { class: "review__panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "review-title" },
     el("h2", { id: "review-title", class: "review__title" }, "クリア！"),
     el("p", { class: "review__lead" }, `${sim.stage.name} ・ ${c.delivered} 個を納品しました`),
+    campaignSection(opts.campaign),
     el(
       "div",
       { class: "review__score" },
       el("span", { class: "review__stat" }, el("small", {}, "かかった時間"), formatTime(t)),
-      el("span", { class: "review__stat" }, el("small", {}, "最後の資金"), `${yen(sim.money)} 円`),
+      el("span", { class: "review__stat" }, el("small", {}, "このステージの利益"), `${yen(sim.money - start)} 円`),
       el("span", { class: "review__stat" }, el("small", {}, "買った設備"), `${sim.commands.filter((c) => c.type === "build").length} 台`),
     ),
     el(
@@ -61,6 +63,16 @@ export function renderReview(sim, opts) {
     ),
   );
   return el("div", { class: "review" }, content);
+}
+
+function campaignSection(c) {
+  if (!c) return null;
+  if (c.score === null) {
+    return el("p", { class: "campaign campaign--todo" }, `あと ${c.left} ステージで、利益の合計が総合スコアになります。`);
+  }
+  return el("div", { class: "campaign" },
+    el("span", { class: "campaign__label" }, c.firstComplete ? "全ステージ制覇！ 総合スコア" : "総合スコア（各ステージの最高利益の合計）"),
+    el("span", { class: "campaign__value" }, `${yen(c.score)} 円`));
 }
 
 function moneyChart(sim) {

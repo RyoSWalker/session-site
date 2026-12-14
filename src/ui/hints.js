@@ -1,4 +1,5 @@
 // ヒント：やり方は教えず、見るべき場所だけを示す（体験が先、用語は後）
+import { TAP } from "./format.js";
 
 const has = (carry, k) => (carry[k] ?? 0) > 0;
 
@@ -28,9 +29,9 @@ export function hintFor(sim, ui) {
     if (has(p.carry, "unit")) return "製品（ひし形）ができた。納品口まで運ぼう。";
     if (has(p.carry, "part")) return "部品（丸）ができた。組立の手作業台へ運ぼう。";
     if (has(p.carry, "plate")) {
-      return "板材（四角）を持った。加工の手作業台をクリックして運ぼう。";
+      return `板材（四角）を持った。加工の手作業台を${TAP}して運ぼう。`;
     }
-    return "資材置き場をクリックして、板材を取りに行こう。";
+    return `資材置き場を${TAP}して、板材を取りに行こう。`;
   }
 
   // お題（生産量）：結果を見てから、見る場所を示す
@@ -41,7 +42,7 @@ export function hintFor(sim, ui) {
         ? `この配置では ${Math.round(m.ratePerHour)} 個/時。${sim.stage.hint ?? ""}`
         : `目標に届かなかった（${Math.round(m.ratePerHour)} 個/時）。${sim.stage.hint ?? "どこで待ちや詰まりが起きているか見てみよう。"}`;
     }
-    if (m.phase === "warmup") return "ラインが落ち着くのを待っている。速度を上げると早く結果が出る（1〜4 キー）。";
+    if (m.phase === "warmup") return "ラインが落ち着くのを待っている。速度を上げると早く結果が出る（上の 4×・16×・32×）。";
     if (m.phase === "measuring") return "生産量を測っている。ランプの色を見比べながら待とう。";
     return null;
   }

@@ -317,8 +317,55 @@ body {
 
 @media (max-width: 900px) {
   .game { height: auto; }
-  .game-main { grid-template-columns: 1fr; }
+  .game-main { grid-template-columns: 1fr; padding: 10px 12px; }
+  .header { padding: 8px 12px; gap: 8px 10px; }
+  .dashboard { padding: 8px 12px; gap: 6px; }
+  .meter { min-width: 0; flex: 1 1 100px; }
 }
+
+/* ===== スマホ：小さく描かれた床 ===== */
+/* ふだんは隠しておく、小さいとき用の短い名前と状態のアイコン */
+.eq__short, .eq__icon { display: none; }
+.eq__short { fill: var(--sub2); font-size: 30px; font-weight: 800; }
+.eq__short--long { font-size: 24px; }
+.eq__icon { font-size: 28px; font-weight: 700; fill: var(--sub2); }
+
+/* 少し小さい（横持ちのスマホなど）：文字を大きめに */
+.floor--small .eq__name { font-size: 14px; }
+.floor--small .eq__state { font-size: 13px; }
+.floor--small .eq__buf, .floor--small .eq__util, .floor--small .eq__sub { font-size: 12px; }
+
+/* とても小さい（縦持ちのスマホ）：細かい文字をやめ、短い名前・大きなアイコン・枠の色で見せる */
+.floor--tiny .eq__name, .floor--tiny .eq__sub, .floor--tiny .eq__state,
+.floor--tiny .eq__buf, .floor--tiny .eq__util, .floor--tiny .tower { display: none; }
+.floor--tiny .eq__short, .floor--tiny .eq__icon { display: inline; }
+.floor--tiny .eq__stock { font-size: 26px; transform: translateY(16px); }
+.floor--tiny .eq__body { stroke-width: 6; }
+.floor--tiny .eq[data-state="running"] .eq__body { stroke: var(--lamp-green); }
+.floor--tiny .eq[data-state="starved"] .eq__body { stroke: var(--lamp-yellow); animation: blink-stroke 1.2s steps(1, end) infinite; }
+.floor--tiny .eq[data-state="blocked"] .eq__body,
+.floor--tiny .eq[data-state="setup"] .eq__body { stroke: var(--lamp-yellow); }
+.floor--tiny .eq[data-state="down"] .eq__body { stroke: var(--lamp-red); }
+.floor--tiny .eq[data-state="idle"] .eq__body { stroke: var(--lamp-off); }
+.floor--tiny .eq[data-state="down"] .eq__icon { fill: var(--lamp-red); }
+.floor--tiny .eq.is-selected .eq__body { stroke-width: 9; }
+@keyframes blink-stroke { 50% { stroke: var(--lamp-off); } }
+.floor--tiny .player__body { r: 18px; }
+.floor--tiny .player__head { r: 7px; cy: -5px; }
+.floor--tiny .pop { font-size: 26px; }
+.floor--tiny .item { transform: scale(1.4); transform-box: fill-box; transform-origin: center; }
+
+/* 縦持ちのスマホだけに出す、横向きのすすめ */
+.rotate-hint { display: none; }
+@media (orientation: portrait) and (max-width: 700px) {
+  .rotate-hint {
+    display: flex; align-items: center; gap: 10px; justify-content: space-between;
+    padding: 8px 12px; background: var(--tint); color: var(--sub2); font-size: 13px; font-weight: 600;
+    border-bottom: 1px solid var(--silver);
+  }
+}
+.rotate-hint__close { border: 0; background: transparent; color: var(--steel); font-size: 16px; padding: 4px 8px; cursor: pointer; }
+.side__cancel { width: 100%; padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
 
 /* ===== 注文の通知・総合スコア ===== */
 .toast {

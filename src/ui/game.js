@@ -3,7 +3,7 @@ import { Simulation } from "../core/sim.js";
 import { recentThroughputPerHour } from "../core/kpi.js";
 import { LineView } from "./lineView.js";
 import { STATE_VIEW } from "./signalTower.js";
-import { el, equipmentLabel, formatTime, learningBlock, quizOptions, yen } from "./format.js";
+import { el, equipmentLabel, formatTime, IS_TOUCH, learningBlock, quizOptions, TAP, yen } from "./format.js";
 import { campaignScore, hintFor, markCleared, stageScore } from "./hints.js";
 import { loadLearning, recordLearning } from "./learning.js";
 import { renderReview } from "./review.js";
@@ -34,6 +34,8 @@ export function createGame(root, defs, nav) {
   let ui;
   let finishedShown = false;
   let alive = true;
+  let lastPointer = "mouse"; // 直前の床の操作が指か（指なら建設を 2 回タップで決める）
+  let pendingTap = null; // 1 回目のタップで下見している操作
 
   // ---------- 骨組み ----------
   const pauseBtn = el("button", { class: "btn", type: "button", onclick: () => setPaused(!paused) });
@@ -53,6 +55,10 @@ export function createGame(root, defs, nav) {
   );
   const hintBar = el("div", { class: "hint", role: "status", "aria-live": "polite" });
   const toast = el("div", { class: "toast", role: "status", "aria-live": "polite" });
+  // スマホの縦持ちでは床がとても小さくなるので、横向きをすすめる（閉じたらこの画面では出さない）
+  const rotateHint = el("div", { class: "rotate-hint", role: "note" },
+    el("span", {}, "📱 横向きにすると、ラインが大きく見やすくなります。"),
+    el("button", { class: "rotate-hint__close", type: "button", "aria-label": "閉じる", onclick: () => rotateHint.remove() }, "✕"));
 
   const meters = {};
   const meter = (key, label, unit) => {
@@ -82,7 +88,7 @@ export function createGame(root, defs, nav) {
       return el("span", { class: "legend__item" }, dot, `${v.icon} ${key === "idle" ? "停止・人待ち" : v.label}`);
     }));
   const modalHost = el("div");
-  const screen = el("div", { class: "game" }, header, hintBar, dashboard, main, legend, toast, modalHost);
+  const screen = el("div", { class: "game" }, header, rotateHint, hintBar, dashboard, main, legend, toast, modalHost);
   root.replaceChildren(screen);
 
   // ---------- 状態の切り替え ----------
@@ -105,6 +111,7 @@ export function createGame(root, defs, nav) {
     } else {
       paused = pausedBeforeBuild;
       tool = null;
+      pendingTap = null;
       view.overlay = null;
     }
     message = "";
@@ -113,6 +120,7 @@ export function createGame(root, defs, nav) {
   }
   function setTool(t) {
     tool = t;
+    pendingTap = null;
     view.overlay = null;
     message = t ? toolHelp(t) : "";
     renderSide(true);
@@ -144,9 +152,13 @@ export function createGame(root, defs, nav) {
   // ---------- 床の操作 ----------
   function bindFloor() {
     const svgEl = view.root;
-    svgEl.addEventListener("pointermove", (ev) => onHover(view.toCells(ev.clientX, ev.clientY)));
-    svgEl.addEventListener("pointerleave", () => {
-      if (tool) view.overlay = null;
+    svgEl.addEventListener("pointerdown", (ev) => { lastPointer = ev.pointerType; });
+    svgEl.addEventListener("pointermove", (ev) => {
+      if (ev.pointerType !== "touch") onHover(view.toCells(ev.clientX, ev.clientY));
+    });
+    svgEl.addEventListener("pointerleave", (ev) => {
+      // 指を離したときにも起きるので、指のときは下見を消さない
+      if (tool && ev.pointerType !== "touch") view.overlay = null;
     });
     svgEl.addEventListener("click", (ev) => onClick(view.toCells(ev.clientX, ev.clientY)));
     svgEl.addEventListener("contextmenu", (ev) => {
@@ -209,6 +221,25 @@ export function createGame(root, defs, nav) {
     }
   }
 
+  /**
+   * 指の操作では、置く・つなぐ・動かす・撤去を 2 回タップで決める（1 回目は下見）。
+   * マウスでは下見がマウスを乗せた時点で出るので、すぐ決める
+   * @returns {boolean} いま実行してよいか
+   */
+  function confirmTap(key, c) {
+    if (lastPointer !== "touch" && lastPointer !== "pen") return true;
+    if (pendingTap === key) {
+      pendingTap = null;
+      return true;
+    }
+    pendingTap = key;
+    message = "";
+    onHover(c); // 下見を出す（コンベアは長さと値段も）
+    message = `${message ? `${message}　` : ""}もう一度タップで決定。ほかの場所をタップで選び直し。`;
+    renderSide(false);
+    return false;
+  }
+
   function report(r, okText) {
     message = r.ok ? okText : `✕ ${r.reason}`;
     renderSide(true);
@@ -232,28 +263,32 @@ export function createGame(root, defs, nav) {
     }
     if (tool.kind === "place") {
       const r = placeRect(tool.typeId, c);
+      if (!confirmTap(`place:${r.x},${r.y}`, c)) return;
       const res = sim.command({ type: "build", typeId: tool.typeId, processId: tool.processId, x: r.x, y: r.y });
-      report(res, `設置しました（${yen(sim.defs.equipmentTypes[tool.typeId].price)} 円）。続けて置けます。右クリックで終了。`);
+      report(res, `設置しました（${yen(sim.defs.equipmentTypes[tool.typeId].price)} 円）。続けて置けます。${IS_TOUCH ? "やめるときは「選ぶのをやめる」。" : "右クリックで終了。"}`);
     } else if (tool.kind === "relocate") {
       if (!tool.eqId) {
         if (!eq) return;
         if (eq.fixed) return report({ ok: false, reason: "この設備は動かせません" });
         tool = { ...tool, eqId: eq.id };
-        message = "移動先をクリック。つながっていたコンベアは外れます（全額返金）。";
+        message = `移動先を${TAP}。つながっていたコンベアは外れます（全額返金）。`;
         renderSide(true);
       } else {
         const moving = sim.byId.get(tool.eqId);
         const r = placeRect(moving.typeId, c);
+        if (!confirmTap(`move:${r.x},${r.y}`, c)) return;
         const res = sim.command({ type: "relocate", eqId: tool.eqId, x: r.x, y: r.y });
         if (res.ok) tool = { kind: "relocate" };
         report(res, "移動しました。必要ならコンベアでつなぎ直しましょう。");
       }
     } else if (tool.kind === "remove") {
       if (eq) {
+        if (!confirmTap(`remove:${eq.id}`, c)) return;
         const refund = sim.typeOf(eq).price;
         report(sim.command({ type: "remove", eqId: eq.id }), `撤去しました（${yen(refund)} 円を払い戻し）。`);
       } else {
         const cv = view.conveyorAt(c.x, c.y);
+        if (cv && !confirmTap(`remove:${cv.id}`, c)) return;
         if (cv) report(sim.command({ type: "remove", conveyorId: cv.id }), `コンベアを撤去しました（${yen(cv.price)} 円を払い戻し）。`);
       }
     } else if (tool.kind === "conveyor") {
@@ -261,9 +296,10 @@ export function createGame(root, defs, nav) {
         if (!eq) return;
         if (!sim.typeOf(eq).ports.out.length) return report({ ok: false, reason: "この設備には出口がありません" });
         tool = { kind: "conveyor", from: eq.id };
-        message = "つなぎ先の設備をクリック（入口は左側）。";
+        message = `つなぎ先の設備を${TAP}（入口は左側）。`;
         renderSide(true);
       } else if (eq) {
+        if (!confirmTap(`connect:${eq.id}`, c)) return;
         const res = sim.command({ type: "connect", from: tool.from, to: eq.id });
         if (res.ok) tool = { kind: "conveyor" };
         report(res, "つなぎました。続けてつなげます。");
@@ -282,10 +318,10 @@ export function createGame(root, defs, nav) {
   }
 
   function toolHelp(t) {
-    if (t.kind === "place") return "置きたい場所をクリック。右クリックか Esc で終了。";
-    if (t.kind === "conveyor") return "つなぎ元の設備をクリック（出口は右側）。";
-    if (t.kind === "relocate") return "動かしたい設備をクリック。";
-    if (t.kind === "remove") return "撤去する設備かコンベアをクリック（全額を払い戻し）。";
+    if (t.kind === "place") return IS_TOUCH ? "置きたい場所をタップ（もう一度タップで決定）。" : "置きたい場所をクリック。右クリックか Esc で終了。";
+    if (t.kind === "conveyor") return `つなぎ元の設備を${TAP}（出口は右側）。`;
+    if (t.kind === "relocate") return `動かしたい設備を${TAP}。`;
+    if (t.kind === "remove") return `撤去する設備かコンベアを${TAP}（全額を払い戻し）。`;
     return "";
   }
 
@@ -331,7 +367,7 @@ export function createGame(root, defs, nav) {
         el("span", {}, label), sub ? el("small", {}, sub) : null);
     const f = sim.floor;
     const canExpand = Boolean(f.expandStep) && f.w + f.expandStep <= f.maxW;
-    side.append(
+    side.append(...[
       el("h2", { class: "side__title" }, "建設"),
       el("p", { class: "side__note" }, "建設中は時間が止まります。"),
       list,
@@ -345,8 +381,9 @@ export function createGame(root, defs, nav) {
           : null,
       ),
       sideDynamic.msg,
+      tool ? el("button", { class: "btn-secondary side__cancel", type: "button", onclick: () => setTool(null) }, "選ぶのをやめる") : null,
       el("button", { class: "btn-primary side__done", type: "button", onclick: () => setBuild(false) }, "建設を終える"),
-    );
+    ].filter(Boolean));
   }
 
   function renderPlayPanel() {
@@ -362,11 +399,12 @@ export function createGame(root, defs, nav) {
       el("section", { class: "side__help" },
         el("h2", { class: "side__title" }, "操作"),
         el("ul", {},
-          sim.player ? el("li", {}, "設備をクリック：作業者が向かう。持ち物を置き、できたものを拾う") : null,
-          sim.player ? el("li", {}, "床をクリック：そこへ歩く") : null,
-          el("li", {}, "Space：一時停止／再開"),
-          el("li", {}, "1〜4：速さ"),
-          stage.buildable?.length ? el("li", {}, "B：建設") : null,
+          sim.player ? el("li", {}, `設備を${TAP}：作業者が向かう。持ち物を置き、できたものを拾う`) : null,
+          sim.player ? el("li", {}, `床を${TAP}：そこへ歩く`) : null,
+          IS_TOUCH ? el("li", {}, "上のボタンで一時停止・速さ・建設") : null,
+          IS_TOUCH ? null : el("li", {}, "Space：一時停止／再開"),
+          IS_TOUCH ? null : el("li", {}, "1〜4：速さ"),
+          !IS_TOUCH && stage.buildable?.length ? el("li", {}, "B：建設") : null,
         )),
       sideDynamic.msg,
     ].filter(Boolean));
@@ -385,7 +423,7 @@ export function createGame(root, defs, nav) {
     if (sideDynamic.selected) {
       const eq = selectedId && sim.byId.get(selectedId);
       if (!eq) {
-        fill(sideDynamic.selected, el("div", { class: "muted" }, "設備をクリックすると詳しく見られます"));
+        fill(sideDynamic.selected, el("div", { class: "muted" }, `設備を${TAP}すると詳しく見られます`));
       } else {
         const t = sim.typeOf(eq);
         const s = STATE_VIEW[eq.state];

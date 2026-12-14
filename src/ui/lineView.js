@@ -28,6 +28,15 @@ export class LineView {
       this.root.append(this.layers[name]);
     }
     container.append(this.root);
+    // 小さく描かれたとき（スマホ）は、細かい文字をやめて大きな短い名前に切り替える
+    this.shownWidth = 0;
+    this.scaleKey = "";
+    if (globalThis.ResizeObserver) {
+      new ResizeObserver(([entry]) => {
+        this.shownWidth = entry.contentRect.width;
+        this.#updateScale();
+      }).observe(this.root);
+    }
     this.builtVersion = -1;
     this.builtWidth = -1;
     this.overlay = null; // 建設中の下見など（外から設定する）
@@ -71,6 +80,28 @@ export class LineView {
 
     this.builtVersion = sim.version;
     this.builtWidth = w;
+    this.viewW = W + 24;
+    this.#updateScale();
+  }
+
+  /** 画面上の 1 マスの大きさで、文字の出し方を 3 段階に切り替える */
+  #updateScale() {
+    if (!this.shownWidth || !this.viewW) return;
+    const scale = this.shownWidth / this.viewW;
+    const key = scale < 0.6 ? "tiny" : scale < 0.85 ? "small" : "";
+    if (key === this.scaleKey) return;
+    this.scaleKey = key;
+    this.root.classList.toggle("floor--tiny", key === "tiny");
+    this.root.classList.toggle("floor--small", key === "small");
+  }
+
+  /** 小さく描くときの短い名前（加工・組立・棚など） */
+  #shortName(eq, type) {
+    if (type.category === "source") return "資材";
+    if (type.category === "sink") return "納品";
+    if (type.category === "buffer") return "棚";
+    const proc = this.sim.defs.processes[eq.processId]?.name ?? type.name;
+    return type.category === "manual" ? `手${proc}` : proc;
   }
 
   #buildConveyor(cv) {
@@ -99,6 +130,9 @@ export class LineView {
     const body = svg("rect", { class: "eq__body", x: x + 2, y: y + 2, width: w - 4, height: h - 4, rx: 9 });
     g.append(body);
     const view = { eq, type, g, body, lastState: null };
+    // 小さく描くとき用（ふだんは CSS で隠す）。名前は上に、状態のアイコンか数を下に大きく出す
+    const shortName = this.#shortName(eq, type);
+    g.append(svg("text", { class: `eq__short ${shortName.length > 2 ? "eq__short--long" : ""}`, x: x + w / 2, y: y + 34, "text-anchor": "middle" }, shortName));
 
     if (type.category === "buffer") {
       g.append(svg("text", { class: "eq__name eq__name--small", x: x + w / 2, y: y + 18, "text-anchor": "middle" }, "棚"));
@@ -124,6 +158,8 @@ export class LineView {
     if (short && type.processes.length > 1) {
       g.append(svg("text", { class: "eq__sub", x: x + 8, y: y + 30 }, sim.defs.processes[eq.processId].name));
     }
+    view.icon = svg("text", { class: "eq__icon", x: x + w / 2, y: y + h - 20, "text-anchor": "middle" });
+    g.append(view.icon);
     view.stateText = svg("text", { class: "eq__state", x: x + 8, y: y + (short ? 44 : 34) });
     view.buf = svg("text", { class: "eq__buf", x: x + 8, y: y + (short ? 57 : 48) });
     view.util = svg("text", { class: "eq__util", x: x + 8, y: y + (short ? 57 : 61) });
@@ -189,6 +225,8 @@ export class LineView {
       const s = STATE_VIEW[eq.state] ?? STATE_VIEW.idle;
       v.stateText.textContent = `${s.icon} ${type.needsOperator === "always" && eq.state === "idle" ? "人待ち" : s.label}`;
       v.stateText.setAttribute("class", `eq__state eq__state--${eq.state}`);
+      v.icon.textContent = s.icon;
+      v.g.setAttribute("data-state", eq.state);
       v.lastState = eq.state;
     }
     const parts = [];

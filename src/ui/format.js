@@ -2,6 +2,11 @@
 
 export const yen = (n) => Math.round(n).toLocaleString("ja-JP");
 
+/** 指で操作する端末（スマホ・タブレット）か。文言と、建設を 2 回タップで決める動きに使う */
+export const IS_TOUCH = Boolean(globalThis.matchMedia?.("(pointer: coarse)").matches);
+/** 「クリック」か「タップ」か */
+export const TAP = IS_TOUCH ? "タップ" : "クリック";
+
 export function formatTime(sec) {
   const s = Math.floor(sec);
   const h = Math.floor(s / 3600);

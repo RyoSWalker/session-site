@@ -25,8 +25,6 @@ export function renderReview(sim, opts) {
   ] : [
     ["開始時の資金", start, ""],
     ["通常の売上", c.revenue, "+"],
-    ["資材費", -c.materialCost, "−"],
-    ["人件費（手作業）", -c.laborCost, "−"],
     ["設備費（コンベアを含む）", -c.equipmentCost, "−"],
     ["敷地の拡張", -c.expansionCost, "−"],
     ["撤去・移動の払い戻し", c.refund, "+"],
@@ -54,7 +52,7 @@ export function renderReview(sim, opts) {
       budget
         ? el("span", { class: "review__stat" }, el("small", {}, "達成した生産量"), `${Math.round(sim.measurement().ratePerHour)} 個/時`)
         : el("span", { class: "review__stat" }, el("small", {}, "かかった時間"), formatTime(t)),
-      el("span", { class: "review__stat" }, el("small", {}, budget ? "残した予算" : "このステージの利益"), `${yen(budget ? sim.money : sim.money - start)} pt`),
+      el("span", { class: "review__stat" }, el("small", {}, budget ? "残した予算" : "最後の資金"), `${yen(sim.money)} pt`),
       el("span", { class: "review__stat" }, el("small", {}, "買った設備"), `${sim.commands.filter((c) => c.type === "build").length} 台`),
       budget ? el("span", { class: "review__stat" }, el("small", {}, "届かなかった回数"), `${opts.fails ?? 0} 回`) : null,
       opts.playSec != null
@@ -141,7 +139,7 @@ function funRating(learning) {
 function campaignSection(c) {
   if (!c) return null;
   if (c.score === null) {
-    return el("p", { class: "campaign campaign--todo" }, `あと ${c.left} ステージで、各ステージの成績（利益・残した予算）の合計が総合スコアになります。`);
+    return el("p", { class: "campaign campaign--todo" }, `あと ${c.left} ステージで、お題で残した予算の合計が総合スコアになります。`);
   }
   return el("div", { class: "campaign" },
     el("span", { class: "campaign__label" }, c.firstComplete ? "全ステージ制覇！ 総合スコア" : "総合スコア（各ステージの最高成績の合計）"),

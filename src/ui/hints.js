@@ -74,11 +74,11 @@ export function loadProgress() {
 /**
  * クリアしたことと、そのときの成績を記録する。成績はステージごとの最高を残す
  * （全ステージをクリアしたときの総合スコアに使う）
- * - 注文のステージ：利益
  * - お題（予算）のステージ：残した予算。少ない手で解くほど高い（詰将棋の「短手数」）
+ * - 注文のステージ：成績なし（null）。お金は売上で増え、建設で減るだけなので、設備を買わないほど多く残ってしまい、成績にすると「投資しないほうが得」になるため
  */
 export function stageScore(sim) {
-  return sim.economy === "budget" ? sim.money : sim.money - sim.stage.startMoney;
+  return sim.economy === "budget" ? sim.money : null;
 }
 
 export function markCleared(stageId, timeSec, score) {
@@ -88,7 +88,7 @@ export function markCleared(stageId, timeSec, score) {
     cleared: true,
     clears: (prev?.clears ?? 0) + 1,
     lastTimeSec: timeSec,
-    bestScore: Math.max(score, prev?.bestScore ?? prev?.bestProfit ?? -Infinity),
+    bestScore: score == null ? null : Math.max(score, prev?.bestScore ?? -Infinity),
   };
   try {
     localStorage.setItem(PROGRESS_KEY, JSON.stringify(all));
@@ -96,12 +96,12 @@ export function markCleared(stageId, timeSec, score) {
 }
 
 /**
- * 総合スコア：すべてのミッションをクリアしたら、各ステージの最高成績（利益・残した予算）の合計。
+ * 総合スコア：すべてのミッションをクリアしたら、お題で残した予算（各ステージの最高）の合計。
  * まだなら null と、残りのステージ数
  */
 export function campaignScore(missionStageIds) {
   const all = loadProgress();
   const left = missionStageIds.filter((id) => !all[id]?.cleared);
   if (left.length) return { score: null, left: left.length };
-  return { score: missionStageIds.reduce((a, id) => a + (all[id].bestScore ?? all[id].bestProfit ?? 0), 0), left: 0 };
+  return { score: missionStageIds.reduce((a, id) => a + (all[id].bestScore ?? 0), 0), left: 0 };
 }

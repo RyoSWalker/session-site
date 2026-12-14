@@ -360,7 +360,7 @@ export function createGame(root, defs, nav) {
         el("span", { class: "palette__price" }, `${yen(t.price)} pt`),
         el("span", { class: "palette__spec" },
           [cycle ? `${+cycle.toFixed(1)}秒/個` : null, `${t.footprint.w}×${t.footprint.h}マス`,
-            t.needsOperator === "always" ? `人が必要・人件費 ${t.laborCostPerCycle ?? 0} pt/個` : t.needsOperator === "load" ? "材料は手で" : t.category === "buffer" ? `最大${t.bufferSize.out}個` : "自動"]
+            t.needsOperator === "always" ? "人が必要" : t.needsOperator === "load" ? "材料は手で" : t.category === "buffer" ? `最大${t.bufferSize.out}個` : "自動"]
             .filter(Boolean).join("・")),
         t.description ? el("span", { class: "palette__desc" }, t.description) : null,
       );

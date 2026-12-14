@@ -83,8 +83,6 @@ export class Simulation {
     this.counters = {
       delivered: 0,
       revenue: 0, // 通常の売上
-      materialCost: 0,
-      laborCost: 0, // 手作業の人件費
       equipmentCost: 0,
       expansionCost: 0,
       refund: 0, // 撤去の払い戻し
@@ -640,13 +638,8 @@ export class Simulation {
     const dt = this.dtSec;
 
     if (type.category === "source") {
-      // 出口が空いた分だけ、すぐに買って並べる。お金が足りなければ待ち
-      const unitCost = this.economy === "budget" ? 0 : Object.entries(proc.outputs).reduce((a, [k, n]) => a + (this.defs.items[k].buyPrice ?? 0) * n, 0);
-      while (sum(eq.outBuffer) + sum(proc.outputs) <= type.bufferSize.out && this.money >= unitCost) {
-        this.money -= unitCost;
-        this.counters.materialCost += unitCost;
-        addTo(eq.outBuffer, proc.outputs);
-      }
+      // 出口が空いた分だけ、すぐに並べる。資材はただ（お金が減るのは建設のときだけ）
+      while (sum(eq.outBuffer) + sum(proc.outputs) <= type.bufferSize.out) addTo(eq.outBuffer, proc.outputs);
       this.#setState(eq, sum(eq.outBuffer) === 0 ? STATES.STARVED : STATES.IDLE, t);
       return;
     }
@@ -716,12 +709,6 @@ export class Simulation {
       const outputs = proc.outputs;
       if (sum(eq.outBuffer) + sum(outputs) <= type.bufferSize.out) {
         addTo(eq.outBuffer, outputs);
-        // 手作業は 1 個ごとに人件費がかかる（設備は物量が増えるほど元が取れる）
-        const labor = type.laborCostPerCycle ?? 0;
-        if (labor) {
-          this.money -= labor;
-          this.counters.laborCost += labor;
-        }
         eq.wip = {};
         eq.holding = false;
         eq.progressSec = 0;

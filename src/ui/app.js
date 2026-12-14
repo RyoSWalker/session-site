@@ -201,10 +201,10 @@ export async function startApp(root) {
     const c = campaignScore(nav.missionStageIds);
     if (c.score === null) {
       return el("p", { class: "campaign campaign--todo" },
-        `すべてのステージをクリアすると、各ステージの成績（ステージ 1 は利益、お題は残した予算）の合計が「総合スコア」になります（あと ${c.left} ステージ）。`);
+        `すべてのステージをクリアすると、お題で残した予算（各お題の最高）の合計が「総合スコア」になります（あと ${c.left} ステージ）。`);
     }
     return el("div", { class: "campaign" },
-      el("span", { class: "campaign__label" }, "総合スコア（各ステージの最高成績の合計）"),
+      el("span", { class: "campaign__label" }, "総合スコア（お題で残した予算の合計）"),
       el("span", { class: "campaign__value" }, `${yen(c.score)} pt`),
       el("span", { class: "muted" }, "少ない予算で解けたら、もっと伸ばせる。"));
   }

@@ -3,16 +3,16 @@
   "name": "ばらつく工程",
   "level": 1,
   "description": "工程時間がばらつき始めた。平均では間に合うはずのラインが、思ったほど回らない。",
-  "goalText": "アクチュエータを 150 個納品しよう",
+  "goalText": "アクチュエータを 60 個納品しよう",
   "seed": 22,
   "dtSec": 0.1,
-  "startMoney": 8000,
+  "startMoney": 15000,
   "floor": {
     "w": 24,
     "h": 9,
     "maxW": 32,
     "expandStep": 4,
-    "expandPrice": 4000
+    "expandPrice": 2000
   },
   "essences": {
     "variability": true,
@@ -24,9 +24,7 @@
     "wip"
   ],
   "mission": {
-    "deliverTarget": 150,
-    "bonusPerUnit": 300,
-    "bonusWindowSec": 2400
+    "deliverTarget": 60
   },
   "player": {
     "x": 10,

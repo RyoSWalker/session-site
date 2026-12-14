@@ -56,18 +56,12 @@ export function loadProgress() {
   }
 }
 
-/** 最高記録なら更新して true を返す */
-export function saveResult(stageId, money, timeSec) {
+/** クリアしたことを記録する（スコアは持たない） */
+export function markCleared(stageId, timeSec) {
   const all = loadProgress();
   const prev = all[stageId];
-  const isBest = !prev || money > prev.best;
-  all[stageId] = {
-    best: isBest ? money : prev.best,
-    bestTimeSec: isBest ? timeSec : prev.bestTimeSec,
-    clears: (prev?.clears ?? 0) + 1,
-  };
+  all[stageId] = { cleared: true, clears: (prev?.clears ?? 0) + 1, lastTimeSec: timeSec };
   try {
     localStorage.setItem(PROGRESS_KEY, JSON.stringify(all));
   } catch {}
-  return isBest;
 }

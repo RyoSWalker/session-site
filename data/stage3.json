@@ -3,16 +3,16 @@
   "name": "止まる設備",
   "level": 2,
   "description": "設備が故障で止まるようになった。止まった設備は、そばに行って直す必要がある。",
-  "goalText": "アクチュエータを 200 個納品しよう",
+  "goalText": "アクチュエータを 80 個納品しよう",
   "seed": 33,
   "dtSec": 0.1,
-  "startMoney": 12000,
+  "startMoney": 20000,
   "floor": {
     "w": 24,
     "h": 9,
     "maxW": 32,
     "expandStep": 4,
-    "expandPrice": 4000
+    "expandPrice": 2000
   },
   "essences": {
     "variability": true,
@@ -25,9 +25,7 @@
     "utilization"
   ],
   "mission": {
-    "deliverTarget": 200,
-    "bonusPerUnit": 300,
-    "bonusWindowSec": 3000
+    "deliverTarget": 80
   },
   "player": {
     "x": 10,

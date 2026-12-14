@@ -1,6 +1,6 @@
 // 本体：データを読み込み、ステージ選択とゲーム画面を切り替える
 import { createGame } from "./game.js";
-import { el, formatTime, yen } from "./format.js";
+import { el, formatTime } from "./format.js";
 import { loadProgress } from "./hints.js";
 
 const PALETTE_KEY = "session.palette";
@@ -69,7 +69,7 @@ export async function startApp(root) {
         el("span", { class: "stage-card__name" }, s.name),
         el("span", { class: "stage-card__desc" }, s.description),
         s.goalText ? el("span", { class: "stage-card__goal" }, s.goalText) : null,
-        p ? el("span", { class: "stage-card__best" }, `自己ベスト ${yen(p.best)} 円（${formatTime(p.bestTimeSec)}）`) : null);
+        p?.cleared ? el("span", { class: "stage-card__best" }, `✓ クリア済み（前回 ${formatTime(p.lastTimeSec)}）`) : null);
     });
     host.replaceChildren(
       el("div", { class: "select-screen" },

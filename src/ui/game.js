@@ -4,7 +4,7 @@ import { recentThroughputPerHour } from "../core/kpi.js";
 import { LineView } from "./lineView.js";
 import { STATE_VIEW } from "./signalTower.js";
 import { el, equipmentLabel, formatTime, yen } from "./format.js";
-import { hintFor, loadProgress, saveResult } from "./hints.js";
+import { hintFor, markCleared } from "./hints.js";
 import { renderReview } from "./review.js";
 
 const SPEEDS = [1, 4, 16, 32];
@@ -65,7 +65,6 @@ export function createGame(root, defs, nav) {
     { class: "dashboard", "aria-label": "指標" },
     meter("time", "経過時間"),
     meter("money", "資金", "円"),
-    stage.mission ? meter("bonus", "早期ボーナス（1個あたり）", "円") : null,
     kpis.includes("throughput") ? meter("throughput", "スループット（直近2分）", "個/時") : null,
     kpis.includes("wip") ? meter("wip", "仕掛品", "個") : null,
     !stage.mission ? meter("delivered", "納品数", "個") : null,
@@ -249,11 +248,11 @@ export function createGame(root, defs, nav) {
       }
     } else if (tool.kind === "remove") {
       if (eq) {
-        const refund = Math.floor(sim.typeOf(eq).price / 2);
+        const refund = sim.typeOf(eq).price;
         report(sim.command({ type: "remove", eqId: eq.id }), `撤去しました（${yen(refund)} 円を払い戻し）。`);
       } else {
         const cv = view.conveyorAt(c.x, c.y);
-        if (cv) report(sim.command({ type: "remove", conveyorId: cv.id }), `コンベアを撤去しました（${yen(Math.floor(cv.price / 2))} 円を払い戻し）。`);
+        if (cv) report(sim.command({ type: "remove", conveyorId: cv.id }), `コンベアを撤去しました（${yen(cv.price)} 円を払い戻し）。`);
       }
     } else if (tool.kind === "conveyor") {
       if (!tool.from) {
@@ -284,7 +283,7 @@ export function createGame(root, defs, nav) {
     if (t.kind === "place") return "置きたい場所をクリック。右クリックか Esc で終了。";
     if (t.kind === "conveyor") return "つなぎ元の設備をクリック（出口は右側）。";
     if (t.kind === "relocate") return "動かしたい設備をクリック。";
-    if (t.kind === "remove") return "撤去する設備かコンベアをクリック（半額を払い戻し）。";
+    if (t.kind === "remove") return "撤去する設備かコンベアをクリック（全額を払い戻し）。";
     return "";
   }
 
@@ -337,7 +336,7 @@ export function createGame(root, defs, nav) {
       el("div", { class: "tools" },
         stage.buildable.some((b) => b.typeId === "conveyor") ? toolBtn("conveyor", "コンベアでつなぐ", `${cvType.pricePerCell} 円/マス`) : null,
         toolBtn("relocate", "移動", "無料"),
-        toolBtn("remove", "撤去", "半額を返金"),
+        toolBtn("remove", "撤去", "全額を返金"),
         canExpand
           ? el("button", { class: "tool", type: "button", onclick: () => report(sim.command({ type: "expand" }), `敷地を ${f.expandStep} マス広げました。`) },
               el("span", {}, `敷地を広げる（+${f.expandStep}マス）`), el("small", {}, `${yen(f.expandPrice)} 円`))
@@ -388,7 +387,7 @@ export function createGame(root, defs, nav) {
         const buf = (b) => Object.entries(b).map(([k, n]) => `${ITEM_NAMES[k] ?? k}${n}`).join(" ") || "0";
         fill(sideDynamic.selected,
           el("div", { class: "side__eqname" }, equipmentLabel(defs, eq.typeId, eq.processId)),
-          el("div", { class: `badge badge--${eq.state}` }, `${s.icon} ${s.label}`),
+          t.category === "source" || t.category === "sink" ? null : el("div", { class: `badge badge--${eq.state}` }, `${s.icon} ${s.label}`),
           eq.down ? el("div", { class: "warn" }, `故障中：作業者がそばにいると直る（残り ${Math.ceil(eq.repairLeftSec)} 秒）`) : null,
           mean > 0 ? el("div", {}, `サイクル ${+mean.toFixed(1)} 秒/個${sim.essences.variability && t.realism.cycleCv ? "（ばらつきあり）" : ""}`) : null,
           t.bufferSize.in ? el("div", {}, `入口：${buf(eq.inBuffer)}／${t.bufferSize.in}`) : null,
@@ -405,10 +404,6 @@ export function createGame(root, defs, nav) {
     const t = sim.timeSec;
     meters.time.textContent = formatTime(t);
     meters.money.textContent = yen(sim.money);
-    if (meters.bonus) {
-      const m = stage.mission;
-      meters.bonus.textContent = yen(Math.round(m.bonusPerUnit * Math.max(0, 1 - t / m.bonusWindowSec)));
-    }
     if (meters.throughput) meters.throughput.textContent = recentThroughputPerHour(sim.history, t, sim.counters.delivered).toFixed(0);
     if (meters.wip) meters.wip.textContent = String(sim.wipCount());
     if (meters.delivered) meters.delivered.textContent = String(sim.counters.delivered);
@@ -443,7 +438,7 @@ export function createGame(root, defs, nav) {
           el("h2", { id: "intro-title", class: "review__title" }, stage.name),
           el("p", {}, stage.description),
           stage.goalText ? el("p", { class: "intro__goal" }, `目標：${stage.goalText}`) : null,
-          stage.mission ? el("p", { class: "muted" }, "スコアは最後に残ったお金。早く納品するほどボーナスが付きます。") : null,
+          stage.mission ? el("p", { class: "muted" }, "時間制限はありません。自分のペースで、ラインを組んで動かしてみよう。") : null,
           el("div", { class: "review__actions" }, el("button", { class: "btn-primary", type: "button", onclick: close }, "はじめる")),
         )));
     modalHost.querySelector(".btn-primary").focus();
@@ -454,12 +449,9 @@ export function createGame(root, defs, nav) {
     paused = true;
     if (buildMode) setBuild(false);
     syncControls();
-    const prev = loadProgress()[stage.id];
-    const isBest = saveResult(stage.id, sim.money, sim.finishedAtSec);
+    markCleared(stage.id, sim.finishedAtSec);
     const next = nav.nextStageOf(stage.id);
     modalHost.replaceChildren(renderReview(sim, {
-      isBest,
-      best: prev?.best,
       nextStage: next,
       onRetry: () => {
         newSim();

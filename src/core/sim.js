@@ -5,6 +5,7 @@
 // - 設備の状態はバッファから決まる：入口が足りなければ starved、出口が満杯なら blocked
 // - リアル要素（ばらつき・故障）は設備の種類が値を持ち、お題の essences でオンにしたときだけ効く
 // - 作業者・建設などの操作はすべて command() を通す。操作の記録から同じ結果を再現できる
+// - 資材置き場（source）と納品口（sink）は時間をかけない：資材は買えるだけ即座に並び、届いた製品は即座に売れる
 // - 状態が変わるたびに StateLog に記録する
 import { createRng } from "./rng.js";
 import { StateLog } from "./log.js";
@@ -13,9 +14,9 @@ import { conveyorPath, overlaps, pathLength, portPoint, standPoint } from "./geo
 
 const EPS = 1e-9;
 const HISTORY_EVERY_SEC = 5;
-const REFUND_RATE = 0.5;
+const REFUND_RATE = 1; // 撤去は全額返す（気軽に試せるように）
 
-export const PLAYER_SPEED_CELLS_PER_SEC = 2;
+export const PLAYER_SPEED_CELLS_PER_SEC = 3;
 export const PLAYER_CAPACITY = 4;
 
 const sum = (obj) => Object.values(obj).reduce((a, b) => a + b, 0);
@@ -43,7 +44,7 @@ export class Simulation {
    * @param {object} defs.items 品目の定義
    * @param {object} defs.processes 工程の定義
    * @param {object} defs.equipmentTypes 設備の種類の定義
-   * @param {object} defs.stage お題（設備の配置と接続、ミッション）
+   * @param {object} defs.stage お題（設備の配置と接続、ミッション＝納品の目標数）
    */
   constructor({ items, processes, equipmentTypes, stage }) {
     this.defs = { items, processes, equipmentTypes };
@@ -58,7 +59,6 @@ export class Simulation {
     this.counters = {
       delivered: 0,
       revenue: 0, // 通常の売上
-      bonus: 0, // 早期納品ボーナス
       materialCost: 0,
       equipmentCost: 0,
       expansionCost: 0,
@@ -521,6 +521,30 @@ export class Simulation {
     const type = this.typeOf(eq);
     const dt = this.dtSec;
 
+    if (type.category === "source") {
+      // 出口が空いた分だけ、すぐに買って並べる。お金が足りなければ待ち
+      const unitCost = Object.entries(proc.outputs).reduce((a, [k, n]) => a + (this.defs.items[k].buyPrice ?? 0) * n, 0);
+      while (sum(eq.outBuffer) + sum(proc.outputs) <= type.bufferSize.out && this.money >= unitCost) {
+        this.money -= unitCost;
+        this.counters.materialCost += unitCost;
+        addTo(eq.outBuffer, proc.outputs);
+      }
+      this.#setState(eq, sum(eq.outBuffer) === 0 ? STATES.STARVED : STATES.IDLE, t);
+      return;
+    }
+
+    if (type.category === "sink") {
+      // 届いた製品はすぐに売れる
+      const sold = {};
+      for (const k of Object.keys(eq.inBuffer)) if (k in proc.inputs) sold[k] = eq.inBuffer[k];
+      if (Object.keys(sold).length) {
+        takeFrom(eq.inBuffer, sold);
+        this.#deliver(sold, t);
+      }
+      this.#setState(eq, STATES.IDLE, t);
+      return;
+    }
+
     if (type.category === "buffer") {
       // 入口に来たものをすぐ棚（出口）へ移す
       for (const k of Object.keys(eq.inBuffer).sort()) {
@@ -574,7 +598,6 @@ export class Simulation {
       const outputs = proc.outputs;
       if (sum(eq.outBuffer) + sum(outputs) <= type.bufferSize.out) {
         addTo(eq.outBuffer, outputs);
-        if (type.category === "sink") this.#deliver(eq.wip, t);
         eq.wip = {};
         eq.holding = false;
         eq.progressSec = 0;
@@ -583,7 +606,7 @@ export class Simulation {
 
     // 3. 次のサイクルを始める（入口が足りなければ待ち）
     if (!eq.working && !eq.holding && (!needsOp || op)) {
-      if (this.#tryStart(eq, proc, type)) {
+      if (this.#tryStart(eq, proc)) {
         eq.working = true;
         eq.progressSec = 0;
         eq.cycleSec = this.#sampleCycle(eq);
@@ -598,18 +621,8 @@ export class Simulation {
     this.#setState(eq, next, t);
   }
 
-  #tryStart(eq, proc, type) {
+  #tryStart(eq, proc) {
     if (!hasAll(eq.inBuffer, proc.inputs)) return false;
-    if (type.category === "source") {
-      // 資材は買って払い出す。お金が足りなければ待ち
-      const cost = Object.entries(proc.outputs).reduce(
-        (a, [k, n]) => a + (this.defs.items[k].buyPrice ?? 0) * n,
-        0,
-      );
-      if (this.money < cost) return false;
-      this.money -= cost;
-      this.counters.materialCost += cost;
-    }
     takeFrom(eq.inBuffer, proc.inputs);
     eq.wip = { ...proc.inputs };
     return true;
@@ -622,11 +635,6 @@ export class Simulation {
       this.money += price;
       this.counters.revenue += price;
       this.counters.delivered += n;
-      if (mission && this.finishedAtSec === null) {
-        const bonus = Math.round(mission.bonusPerUnit * Math.max(0, 1 - t / mission.bonusWindowSec)) * n;
-        this.money += bonus;
-        this.counters.bonus += bonus;
-      }
     }
     if (mission && this.finishedAtSec === null && this.counters.delivered >= mission.deliverTarget) {
       this.finishedAtSec = t;

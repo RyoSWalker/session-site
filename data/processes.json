@@ -1,7 +1,44 @@
 {
-  "supply": { "name": "払い出し", "inputs": {}, "outputs": { "plate": 1 }, "baseTimeSec": 2 },
-  "machining": { "name": "加工", "inputs": { "plate": 1 }, "outputs": { "part": 1 }, "baseTimeSec": 10 },
-  "assembly": { "name": "組立", "inputs": { "part": 1 }, "outputs": { "unit": 1 }, "baseTimeSec": 15 },
-  "delivery": { "name": "納品", "inputs": { "unit": 1 }, "outputs": {}, "baseTimeSec": 2 },
-  "store": { "name": "保管", "inputs": {}, "outputs": {}, "baseTimeSec": 0 }
+  "supply": {
+    "name": "払い出し",
+    "inputs": {},
+    "outputs": {
+      "plate": 1
+    },
+    "baseTimeSec": 0
+  },
+  "machining": {
+    "name": "加工",
+    "inputs": {
+      "plate": 1
+    },
+    "outputs": {
+      "part": 1
+    },
+    "baseTimeSec": 10
+  },
+  "assembly": {
+    "name": "組立",
+    "inputs": {
+      "part": 1
+    },
+    "outputs": {
+      "unit": 1
+    },
+    "baseTimeSec": 15
+  },
+  "delivery": {
+    "name": "納品",
+    "inputs": {
+      "unit": 1
+    },
+    "outputs": {},
+    "baseTimeSec": 0
+  },
+  "store": {
+    "name": "保管",
+    "inputs": {},
+    "outputs": {},
+    "baseTimeSec": 0
+  }
 }

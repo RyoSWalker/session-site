@@ -23,7 +23,7 @@ export class LineView {
     this.root = svg("svg", { class: "floor", role: "img", "aria-label": "ラインの様子" });
     this.#defineShapes();
     this.layers = {};
-    for (const name of ["bg", "conveyors", "equipment", "items", "player", "overlay"]) {
+    for (const name of ["bg", "conveyors", "equipment", "items", "player", "overlay", "fx"]) {
       this.layers[name] = svg("g", { class: `layer-${name}` });
       this.root.append(this.layers[name]);
     }
@@ -108,6 +108,16 @@ export class LineView {
       return view;
     }
 
+    if (type.category === "source" || type.category === "sink") {
+      // 資材置き場と納品口は時間をかけないので、ランプの代わりに数を見せる
+      g.append(svg("text", { class: "eq__name", x: x + 8, y: y + 17 }, type.name));
+      view.count = svg("text", { class: "eq__stock", x: x + w / 2, y: y + h / 2 + 12, "text-anchor": "middle" });
+      g.append(view.count);
+      g.append(svg("text", { class: "eq__sub", x: x + w / 2, y: y + h - 10, "text-anchor": "middle" }, type.category === "source" ? "在庫（枚）" : "納品（個）"));
+      this.layers.equipment.append(g);
+      return view;
+    }
+
     const label = equipmentLabel(sim.defs, eq.typeId, eq.processId);
     const short = type.footprint.w <= 2 && label.length > 5;
     g.append(svg("text", { class: "eq__name", x: x + 8, y: y + 17 }, short ? type.name : label));
@@ -156,6 +166,7 @@ export class LineView {
     }
 
     for (const v of this.eqViews) this.#renderEquipment(v, showUtil);
+    this.#renderPops();
     for (const cvv of this.conveyorViews) this.#renderConveyor(cvv);
     this.#renderPlayer();
     this.#renderOverlay();
@@ -167,6 +178,10 @@ export class LineView {
     v.g.classList.toggle("is-down", eq.state === "down");
     if (type.category === "buffer") {
       v.stock.textContent = String(sumOf(eq.outBuffer) + sumOf(eq.inBuffer));
+      return;
+    }
+    if (v.count) {
+      v.count.textContent = String(type.category === "source" ? sumOf(eq.outBuffer) : this.sim.counters.delivered);
       return;
     }
     v.tower.set(eq.state);
@@ -191,6 +206,26 @@ export class LineView {
     }
     v.bar.setAttribute("width", (v.barW * Math.max(0, ratio)).toFixed(1));
     v.bar.classList.toggle("is-repair", eq.down);
+  }
+
+  /** 納品したら、納品口から「+800」を浮かび上がらせる */
+  #renderPops() {
+    const delivered = this.sim.counters.delivered;
+    if (this.lastDelivered === undefined) this.lastDelivered = delivered;
+    const n = delivered - this.lastDelivered;
+    this.lastDelivered = delivered;
+    if (n <= 0) return;
+    const dock = this.eqViews.find((v) => v.type.category === "sink");
+    if (!dock) return;
+    const price = (this.sim.defs.items.unit?.sellPrice ?? 0) * n;
+    const x = px(dock.eq.pos.x + dock.type.footprint.w / 2);
+    const y = px(dock.eq.pos.y);
+    const t = svg("text", { class: "pop", x, y: y - 4, "text-anchor": "middle" }, `+${price.toLocaleString("ja-JP")}円`);
+    this.layers.fx.append(t);
+    dock.g.classList.remove("is-bounce");
+    void dock.g.getBBox();
+    dock.g.classList.add("is-bounce");
+    setTimeout(() => t.remove(), 1100);
   }
 
   #renderConveyor(cvv) {

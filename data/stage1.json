@@ -3,16 +3,16 @@
   "name": "はじめての納品",
   "level": 0,
   "description": "故障もばらつきもない理想の工場。最初は自分の手だけが頼り。",
-  "goalText": "アクチュエータを 100 個納品しよう",
+  "goalText": "アクチュエータを 30 個納品しよう",
   "seed": 11,
   "dtSec": 0.1,
-  "startMoney": 3000,
+  "startMoney": 2000,
   "floor": {
     "w": 18,
     "h": 9,
     "maxW": 30,
     "expandStep": 4,
-    "expandPrice": 4000
+    "expandPrice": 2000
   },
   "essences": {
     "variability": false,
@@ -23,9 +23,7 @@
     "money"
   ],
   "mission": {
-    "deliverTarget": 100,
-    "bonusPerUnit": 800,
-    "bonusWindowSec": 2400
+    "deliverTarget": 30
   },
   "player": {
     "x": 3,

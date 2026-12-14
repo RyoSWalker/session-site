@@ -8,7 +8,7 @@ const STATE_ORDER = ["running", "starved", "blocked", "down", "setup", "idle"];
 
 /**
  * @param {import("../core/sim.js").Simulation} sim
- * @param {{ isBest: boolean, best: number|undefined, nextStage: object|null, onRetry: Function, onNext: Function, onSelect: Function }} opts
+ * @param {{ nextStage: object|null, onRetry: Function, onNext: Function, onSelect: Function }} opts
  */
 export function renderReview(sim, opts) {
   const c = sim.counters;
@@ -18,7 +18,6 @@ export function renderReview(sim, opts) {
   const rows = [
     ["開始時の資金", start, ""],
     ["通常の売上", c.revenue, "+"],
-    ["早期納品ボーナス", c.bonus, "+"],
     ["資材費", -c.materialCost, "−"],
     ["設備費（コンベアを含む）", -c.equipmentCost, "−"],
     ["敷地の拡張", -c.expansionCost, "−"],
@@ -30,20 +29,20 @@ export function renderReview(sim, opts) {
     el("tbody", {}, rows.map(([label, v]) =>
       el("tr", {}, el("th", {}, label), el("td", { class: v < 0 ? "neg" : "" }, `${v < 0 ? "−" : ""}${yen(Math.abs(v))} 円`)),
     )),
-    el("tfoot", {}, el("tr", {}, el("th", {}, "最終の資金（スコア）"), el("td", {}, `${yen(sim.money)} 円`))),
+    el("tfoot", {}, el("tr", {}, el("th", {}, "最後の資金"), el("td", {}, `${yen(sim.money)} 円`))),
   );
 
   const content = el(
     "div",
     { class: "review__panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "review-title" },
-    el("h2", { id: "review-title", class: "review__title" }, "ステージクリア"),
-    el("p", { class: "review__lead" }, `${sim.stage.name} ・ ${c.delivered} 個を ${formatTime(t)} で納品`),
+    el("h2", { id: "review-title", class: "review__title" }, "クリア！"),
+    el("p", { class: "review__lead" }, `${sim.stage.name} ・ ${c.delivered} 個を納品しました`),
     el(
       "div",
       { class: "review__score" },
-      el("span", { class: "review__score-label" }, "スコア（最終の資金）"),
-      el("span", { class: "review__score-value" }, `${yen(sim.money)}`, el("small", {}, " 円")),
-      opts.isBest ? el("span", { class: "review__best" }, "自己ベスト") : opts.best !== undefined ? el("span", { class: "review__prev" }, `自己ベスト ${yen(opts.best)} 円`) : null,
+      el("span", { class: "review__stat" }, el("small", {}, "かかった時間"), formatTime(t)),
+      el("span", { class: "review__stat" }, el("small", {}, "最後の資金"), `${yen(sim.money)} 円`),
+      el("span", { class: "review__stat" }, el("small", {}, "買った設備"), `${sim.commands.filter((c) => c.type === "build").length} 台`),
     ),
     el(
       "div",
@@ -92,7 +91,7 @@ function stateBars(sim) {
   const wrap = el("div", { class: "state-bars" });
   for (const eq of sim.equipment) {
     const cat = sim.typeOf(eq).category;
-    if (cat === "source" || cat === "buffer") continue;
+    if (cat === "source" || cat === "sink" || cat === "buffer") continue;
     const byState = d[eq.id];
     const total = Object.values(byState).reduce((a, b) => a + b, 0) || 1;
     const bar = el("div", { class: "state-bar" });

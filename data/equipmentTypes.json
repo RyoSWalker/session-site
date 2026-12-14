@@ -23,7 +23,7 @@
     },
     "bufferSize": {
       "in": 0,
-      "out": 8
+      "out": 4
     },
     "realism": {
       "cycleCv": 0,
@@ -32,7 +32,8 @@
       "setupSec": 0,
       "yield": 1.0,
       "powerKw": 0
-    }
+    },
+    "description": "資材は買えるだけすぐに並ぶ（1 枚 100 円）"
   },
   "shippingDock": {
     "name": "納品口",
@@ -67,7 +68,8 @@
       "setupSec": 0,
       "yield": 1.0,
       "powerKw": 0
-    }
+    },
+    "description": "届いた製品はすぐに売れる（1 個 800 円）"
   },
   "manualBench": {
     "name": "手作業台",
@@ -77,7 +79,7 @@
       "w": 2,
       "h": 2
     },
-    "price": 2000,
+    "price": 1000,
     "processes": [
       "machining",
       "assembly"
@@ -119,7 +121,7 @@
       "w": 2,
       "h": 2
     },
-    "price": 3500,
+    "price": 2000,
     "processes": [
       "machining"
     ],
@@ -146,7 +148,7 @@
     "realism": {
       "cycleCv": 0.15,
       "mtbfSec": 600,
-      "mttrSec": 20,
+      "mttrSec": 8,
       "setupSec": 0,
       "yield": 1.0,
       "powerKw": 1.5
@@ -160,7 +162,7 @@
       "w": 3,
       "h": 2
     },
-    "price": 4000,
+    "price": 2500,
     "processes": [
       "machining"
     ],
@@ -187,7 +189,7 @@
     "realism": {
       "cycleCv": 0.5,
       "mtbfSec": 400,
-      "mttrSec": 25,
+      "mttrSec": 10,
       "setupSec": 0,
       "yield": 1.0,
       "powerKw": 3
@@ -201,7 +203,7 @@
       "w": 3,
       "h": 2
     },
-    "price": 6000,
+    "price": 3500,
     "processes": [
       "machining"
     ],
@@ -228,7 +230,7 @@
     "realism": {
       "cycleCv": 0.1,
       "mtbfSec": 300,
-      "mttrSec": 30,
+      "mttrSec": 10,
       "setupSec": 0,
       "yield": 1.0,
       "powerKw": 5
@@ -242,7 +244,7 @@
       "w": 3,
       "h": 2
     },
-    "price": 8000,
+    "price": 5000,
     "processes": [
       "assembly"
     ],
@@ -269,7 +271,7 @@
     "realism": {
       "cycleCv": 0.45,
       "mtbfSec": 300,
-      "mttrSec": 30,
+      "mttrSec": 12,
       "setupSec": 0,
       "yield": 1.0,
       "powerKw": 4
@@ -283,7 +285,7 @@
       "w": 1,
       "h": 2
     },
-    "price": 1000,
+    "price": 500,
     "processes": [
       "store"
     ],
@@ -320,7 +322,7 @@
     "name": "コンベア",
     "category": "conveyor",
     "description": "設備の出口と入口をつなぐ。1 マスに 1 個のる",
-    "pricePerCell": 150,
+    "pricePerCell": 50,
     "speedCellsPerSec": 1,
     "cellsPerItem": 1
   }

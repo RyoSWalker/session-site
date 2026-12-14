@@ -21,7 +21,7 @@
   "description": "小型モーターに歯車の箱を組み付けた、ギアモーターのライン。巻線は銅線の張り具合で、組立は歯車のかみ合わせで、作業時間がばらつく。平均すればどちらも 1 個 10 秒。理屈では 1 時間 360 個出るはずなのに、なぜか届かない。",
   "product": { "name": "ギアモーター", "from": "stage1", "note": "歯車のかみ合わせで、作業時間がばらつく" },
   "itemOverrides": { "unit": { "name": "ギアモーター" } },
-  "estimateMin": 11,
+  "estimateMin": 10,
   "speed": 32,
   "problem": "予算 150 pt。設備は買い足せない。生産量を 1 時間 310 個以上にせよ。",
   "learning": {
@@ -43,8 +43,8 @@
   "mission": {
     "kind": "throughput",
     "targetPerHour": 310,
-    "warmupSec": 120,
-    "measureSec": 1800
+    "warmupSec": 60,
+    "measureSec": 900
   },
   "essences": {
     "variability": true,

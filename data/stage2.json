@@ -21,7 +21,7 @@
   "description": "小型モーターに防水のパッキンを入れた、防水モーターのライン。パッキンを入れる分だけ組立に手間がかかり、1 時間に 360 個しか出ない。取引先は 600 個ほしいと言っている。",
   "product": { "name": "防水モーター", "from": "stage1", "note": "パッキンを入れる分、組立に時間がかかる" },
   "itemOverrides": { "unit": { "name": "防水モーター" } },
-  "estimateMin": 10,
+  "estimateMin": 9,
   "speed": 16,
   "problem": "予算 600 pt。このラインの生産量を 1 時間 600 個以上にせよ。",
   "learning": {
@@ -43,8 +43,8 @@
   "mission": {
     "kind": "throughput",
     "targetPerHour": 600,
-    "warmupSec": 120,
-    "measureSec": 600
+    "warmupSec": 60,
+    "measureSec": 300
   },
   "essences": {
     "variability": false,
